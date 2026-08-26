@@ -79,6 +79,7 @@
   },
 
   "FeatureFlags": {
-    "EnableFreeRiders": false
+    "EnableFreeRiders": false,
+    "UploadFssBillingFileToBlobStorage": true
   }
 }
