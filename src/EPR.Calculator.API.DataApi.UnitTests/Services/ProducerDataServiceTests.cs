@@ -500,7 +500,7 @@ public class ProducerDataServiceTests
     }
 
     [TestMethod]
-    public async Task GetProducerData_SmallLineItemsInWinningPomFile_CountForEligibilityButAreNotCalculated()
+    public async Task GetProducerData_SmallLineItemsInWinningPomFile_DoNotReachEligibility()
     {
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
@@ -528,7 +528,7 @@ public class ProducerDataServiceTests
         var result = await service.GetProducerData(2024, null, ["PL"]);
 
         eligibilityInput.ShouldNotBeNull();
-        eligibilityInput.Select(p => p.OrganisationSize).ShouldBe(["L", "S", null], ignoreOrder: true);
+        eligibilityInput.Select(p => p.OrganisationSize).ShouldBe(["L"]);
         result.Single().ReportedMaterials.Single().TotalWeight.ShouldBe(1000);
     }
 
@@ -554,6 +554,44 @@ public class ProducerDataServiceTests
         var result = await service.GetProducerData(2024, null, ["PL"]);
 
         result.Single().ReportedMaterials.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("L", "HH", "L", "HH", new[] { "2024-P1", "2024-P4" }, DisplayName = "Large H1 and H2 with household: both halves calculated")]
+    [DataRow("L", "HH", "S", "HH", new string[0], DisplayName = "Small H2: producer excluded")]
+    [DataRow("S", "HH", "L", "HH", new string[0], DisplayName = "Small H1: producer excluded")]
+    [DataRow("S", "HH", "S", "HH", new string[0], DisplayName = "Small H1 and H2: producer excluded")]
+    [DataRow("L", "HH", "L", "NH", new[] { "2024-P1" }, DisplayName = "Large H2 with no household packaging: still counts, H1 calculated")]
+    public async Task GetProducerData_ProducerIsCalculatedOnlyWhenH1AndH2FilesAreBothLarge(
+        string h1Size, string h1PackagingType, string h2Size, string h2PackagingType, string[] expectedPeriods)
+    {
+        var submitterId = Guid.NewGuid().ToString();
+        var org = new FlaggedOrganisation
+        {
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            ObligationStatus = "O",
+            // The real flags calculator reads every winning POM row whatever its size, so both are set.
+            HasH1 = true,
+            HasH2 = true
+        };
+        PayCalPom LineItem(string submissionPeriod, string fileName, int day, string size, string packagingType) => new()
+        {
+            OrganisationId = 1, RegulatorStatus = "Accepted", SubmitterId = submitterId, SubmissionPeriod = submissionPeriod, PackagingType = packagingType, PackagingMaterial = "PL",
+            PackagingMaterialWeight = 100, FileName = fileName, CreatedDateTime = new DateTime(2024, 1, day), OrganisationSize = size
+        };
+
+        var service = CreateService(
+            orgs: [org],
+            poms: [LineItem("2024-P1", "h1-file", 1, h1Size, h1PackagingType), LineItem("2024-P4", "h2-file", 2, h2Size, h2PackagingType)],
+            eligibilityFilter: new PomEligibilityFilter());
+
+        var result = await service.GetProducerData(2024, null, ["PL"]);
+
+        var record = result.Single();
+        record.ReportedMaterials.Select(m => m.SubmissionPeriod).ShouldBe(expectedPeriods, ignoreOrder: true);
+        record.ReportedMaterials.ShouldAllBe(m => m.TotalWeight == 100);
+        record.Errors.ShouldBeEmpty();
+        record.Warnings.ShouldBeEmpty();
     }
 
     [TestMethod]
