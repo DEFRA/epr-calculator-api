@@ -102,20 +102,18 @@ internal sealed class ProducerDataService(
         var rawOrganisations = orgsTask.Result;
         var rawPoms = pomsTask.Result;
 
-        // POM eligibility (both H1 and H2 submitted, a registration exists) and each organisation's
-        // own HasH1/HasH2 flags both depend on the POM stream, so they can only run once both
-        // streams have finished.
+        // Each organisation's own HasH1/HasH2 flags depend on the POM stream, so they can only run
+        // once both streams have finished.
         //
-        // Cancelled registrations are excluded here - the obligation stream has to keep them (they
-        // drive "Not Obligated"), but their POMs don't count. Every other registration that survived
-        // file selection (Accepted, Granted or a late Pending) counts as registered.
-        var registeredOrganisationIds = rawOrganisations
-            .Where(o => o.Org.RegulatorStatus is not "Cancelled")
-            .Select(o => o.Org.OrganisationId)
-            .ToHashSet();
+        // POMs aren't filtered on whether their organisation has a registration: every POM that has
+        // both halves reaches error detection, which matches it to a registration on organisation +
+        // subsidiary + submitter and raises "Missing Registration Data" when there's none. A POM that
+        // matches a Cancelled registration raises no such error, and is still never billed because
+        // the producer is Not Obligated.
+        //
         // Only Large POM rows reach the H1 and H2 gate, so a Small H2 file can't make a Large H1 file eligible.
         var largePoms = rawPoms.Where(p => p.OrganisationSize == LargeOrganisationSize).ToList();
-        var eligiblePoms = pipeline.PomEligibilityFilter.Filter(largePoms, registeredOrganisationIds);
+        var eligiblePoms = pipeline.PomEligibilityFilter.Filter(largePoms);
         var organisationsWithPeriodFlags = pipeline.OrganisationPeriodFlagsCalculator.ApplyPeriodFlags(rawOrganisations, rawPoms);
 
         var organisations = organisationsWithPeriodFlags.Select(ValidateOrganisation).ToImmutableList();
