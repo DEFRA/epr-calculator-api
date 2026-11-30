@@ -626,8 +626,7 @@ public class ProducerDataServiceTests
         // The real selector is a cheap pure component - the fixtures leave file names null, so every
         // group's sole candidate wins and nothing is filtered out, matching the previous pass-through.
         var selector = new AcceptedFileSelector(
-            Microsoft.Extensions.Options.Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = 12 }),
-            Microsoft.Extensions.Options.Options.Create(new FeatureFlagsOptions { EnableFreeRiders = true }),
+            Microsoft.Extensions.Options.Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = 12, EnableFreeRiders = true }),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AcceptedFileSelector>.Instance);
 
         IPomEligibilityFilter eligibilityFilterToUse;

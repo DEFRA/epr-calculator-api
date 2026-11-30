@@ -161,6 +161,7 @@ public static class ServiceConfiguration
                 provider => provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString,
                 provider => provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.CommandTimeout,
                 provider => provider.GetRequiredService<IConfiguration>().GetValue("CommonDataApi:DataLoader:Enabled", true),
+                provider => provider.GetRequiredService<IOptions<FeatureFlagOptions>>().Value.EnableFreeRiders,
                 captureMemoryMetrics: configuration.GetValue("Telemetry:CaptureMemoryMetrics", defaultValue: false));
 
             return services;
@@ -198,6 +199,15 @@ public static class ServiceConfiguration
             services.AddScoped<IInvoiceDetailsService, InvoiceDetailsService>();
             services.AddScoped<IBillingFileService, BillingFileService>();
             services.AddScoped<IAvailableClassificationsService, AvailableClassificationsService>();
+
+            return services;
+        }
+
+        public IServiceCollection AddPayCalFeatureFlags()
+        {
+            services
+                .AddOptions<FeatureFlagOptions>()
+                .BindConfiguration(FeatureFlagOptions.SectionKey);
 
             return services;
         }

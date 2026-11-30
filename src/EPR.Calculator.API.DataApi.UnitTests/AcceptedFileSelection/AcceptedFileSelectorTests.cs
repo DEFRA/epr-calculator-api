@@ -33,8 +33,7 @@ public class AcceptedFileSelectorTests
     // tests turn it off.
     private static AcceptedFileSelector CreateSelector(
         int lateSubmissionsAfterMonth = 12, ILogger<AcceptedFileSelector>? logger = null, bool enableFreeRiders = true) =>
-        new(Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = lateSubmissionsAfterMonth }),
-            Options.Create(new FeatureFlagsOptions { EnableFreeRiders = enableFreeRiders }),
+        new(Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = lateSubmissionsAfterMonth, EnableFreeRiders = enableFreeRiders }),
             logger ?? NullLogger<AcceptedFileSelector>.Instance);
 
     // Ported from epr-data's _REG_CASES (test_paycal_orgdata_sql.py), Granted/Accepted scenarios.
