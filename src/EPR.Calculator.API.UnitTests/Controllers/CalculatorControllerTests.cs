@@ -166,12 +166,12 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Matching_Runs_When_RelativeYear_Matches()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(new RelativeYear(2024), runName: null, CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2024) }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.ShouldNotBeEmpty();
         }
@@ -180,12 +180,12 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Empty_List_When_RelativeYear_Does_Not_Match()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(new RelativeYear(2022), runName: null, CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2022) }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.ShouldBeEmpty();
         }
@@ -194,12 +194,12 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Matching_Runs_When_Full_Name_Matches()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(relativeYear: null, runName: "Test Run 1", CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RunName = "Test Run 1" }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.Count.ShouldBe(1);
         }
@@ -208,12 +208,12 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Matching_Runs_When_Full_Name_Matches_Case_Insenstive()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(relativeYear: null, runName: "TEST RUN 1", CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RunName = "TEST RUN 1" }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.Count.ShouldBe(1);
         }
@@ -222,12 +222,12 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Matching_Runs_When_Partial_Name_Matches()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(relativeYear: null, runName: "%Run%", CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RunName = "%Run%" }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.Count.ShouldBe(2);
         }
@@ -236,14 +236,140 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public async Task GetCalculatorRuns_Returns_Ok_With_Empty_List_When_Name_Does_Not_Match()
         {
             // Act
-            var result = await CalculatorController.GetCalculatorRuns(relativeYear: null, runName: "some bad name", CancellationToken.None) as ObjectResult;
+            var result = await CalculatorController.GetCalculatorRuns(new CalculatorRunsQueryDto { RunName = "some bad name" }, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
-            var runs = result.Value as List<CalculatorRunDto>;
+            var runs = (result.Value as CalculatorRunsPageDto)?.Records;
             runs.ShouldNotBeNull();
             runs.ShouldBeEmpty();
+        }
+
+        [TestMethod]
+        public async Task GetCalculatorRuns_LeavesOutDeletedRunsUnlessAskedFor()
+        {
+            // Act
+            var withoutDeleted = await GetRunsPage(new CalculatorRunsQueryDto { RunName = "Test Calculated Result" });
+            var withDeleted = await GetRunsPage(new CalculatorRunsQueryDto { RunName = "Test Calculated Result", IncludeDeleted = true });
+
+            // Assert
+            withoutDeleted.TotalRecords.ShouldBe(1);
+            withoutDeleted.Records.ShouldAllBe(r => r.RunClassification != RunClassification.Deleted);
+            withDeleted.TotalRecords.ShouldBe(2);
+        }
+
+        [TestMethod]
+        public async Task GetCalculatorRuns_ByDefault_ReturnsTheFirstPageNewestFirst()
+        {
+            // Arrange
+            AddRuns(12);
+
+            // Act
+            var page = await GetRunsPage(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2025) });
+
+            // Assert
+            page.TotalRecords.ShouldBe(12);
+            page.PageNumber.ShouldBe(1);
+            page.PageSize.ShouldBe(10);
+            page.Records.Select(r => r.RunName).ShouldBe(Enumerable.Range(2, 10).Reverse().Select(i => $"Paging run {i}"));
+        }
+
+        [TestMethod]
+        public async Task GetCalculatorRuns_WhenOldestFirst_ReturnsTheRequestedPageOldestFirst()
+        {
+            // Arrange
+            AddRuns(12);
+
+            // Act
+            var page = await GetRunsPage(new CalculatorRunsQueryDto
+            {
+                RelativeYear = new RelativeYear(2025),
+                PageNumber = 3,
+                PageSize = 5,
+                Sort = CalculatorRunsSort.Oldest
+            });
+
+            // Assert
+            page.TotalRecords.ShouldBe(12);
+            page.Records.Select(r => r.RunName).ShouldBe(["Paging run 10", "Paging run 11"]);
+        }
+
+        [TestMethod]
+        public async Task GetCalculatorRuns_WhenRunsShareACreatedTime_OrdersThemById()
+        {
+            // Arrange
+            var createdAt = new DateTime(2025, 5, 1, 9, 0, 0, DateTimeKind.Utc);
+            var first = AddRun("Same time 1", createdAt);
+            var second = AddRun("Same time 2", createdAt);
+
+            // Act
+            var newest = await GetRunsPage(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2025) });
+            var oldest = await GetRunsPage(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2025), Sort = CalculatorRunsSort.Oldest });
+
+            // Assert
+            newest.Records.Select(r => r.RunId).ShouldBe([second.Id, first.Id]);
+            oldest.Records.Select(r => r.RunId).ShouldBe([first.Id, second.Id]);
+        }
+
+        [TestMethod]
+        public async Task GetCalculatorRuns_WhenPageIsPastTheEnd_ReturnsNoRecordsAndTheTotal()
+        {
+            // Arrange
+            AddRuns(3);
+
+            // Act
+            var page = await GetRunsPage(new CalculatorRunsQueryDto { RelativeYear = new RelativeYear(2025), PageNumber = 2 });
+
+            // Assert
+            page.TotalRecords.ShouldBe(3);
+            page.Records.ShouldBeEmpty();
+        }
+
+        [TestMethod]
+        [DataRow(0, 10)]
+        [DataRow(1, 0)]
+        [DataRow(1, CalculatorRunsQueryDto.MaxPageSize + 1)]
+        [DataRow(int.MaxValue / CalculatorRunsQueryDto.MaxPageSize + 1, 10)]
+        public void CalculatorRunsQueryDto_WhenPageOrPageSizeIsOutOfRange_IsInvalid(int page, int pageSize)
+        {
+            // Arrange
+            var query = new CalculatorRunsQueryDto { PageNumber = page, PageSize = pageSize };
+
+            // Act
+            var isValid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                query, new System.ComponentModel.DataAnnotations.ValidationContext(query), null, validateAllProperties: true);
+
+            // Assert
+            isValid.ShouldBeFalse();
+        }
+
+        private async Task<CalculatorRunsPageDto> GetRunsPage(CalculatorRunsQueryDto query)
+        {
+            var result = await CalculatorController.GetCalculatorRuns(query, CancellationToken.None) as OkObjectResult;
+            result.ShouldNotBeNull();
+            return result.Value.ShouldBeOfType<CalculatorRunsPageDto>();
+        }
+
+        private void AddRuns(int count)
+        {
+            for (var i = 0; i < count; i++)
+                AddRun($"Paging run {i}", new DateTime(2025, 5, 1, 9, 0, 0, DateTimeKind.Utc).AddHours(i));
+        }
+
+        private CalculatorRun AddRun(string name, DateTime createdAt)
+        {
+            var run = new CalculatorRun
+            {
+                Name = name,
+                Classification = RunClassification.Initial,
+                RelativeYear = new RelativeYear(2025),
+                CreatedAt = createdAt,
+                CreatedBy = "Test user",
+            };
+            DbContext.CalculatorRuns.Add(run);
+            DbContext.SaveChanges();
+            return run;
         }
 
         [TestMethod]
