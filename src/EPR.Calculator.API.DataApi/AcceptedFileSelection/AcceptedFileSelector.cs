@@ -25,7 +25,7 @@ public sealed record PomFileCandidate(
 ///         <item>Accepted, Granted and Cancelled files are eligible.</item>
 ///         <item>A Pending file is only eligible when it's an original created after the end of
 ///         <see cref="CalculatorDataApiOptions.LateSubmissionsAfterMonth" /> in the relative year - a late
-///         submission.</item>
+///         submission - and <see cref="FeatureFlagsOptions.EnableFreeRiders" /> is on.</item>
 ///         <item>Rejected, Refused, Queried and Uploaded files are never eligible, nor is a file whose
 ///         status is missing or unrecognised (logged as a warning).</item>
 ///         <item>A resubmission created after <paramref name="cutOffDate" /> isn't eligible.</item>
@@ -58,6 +58,7 @@ internal interface IAcceptedFileSelector
 
 internal sealed class AcceptedFileSelector(
     IOptions<CalculatorDataApiOptions> options,
+    IOptions<FeatureFlagsOptions> featureFlags,
     ILogger<AcceptedFileSelector> logger)
     : IAcceptedFileSelector
 {
@@ -79,7 +80,7 @@ internal sealed class AcceptedFileSelector(
                     o => (o.OrganisationId, o.SubmitterId, o.SubmissionPeriodYear),
                     o => o.FileName,
                     o => o.CreatedDateTime,
-                    o => IsEligible(o.RegulatorStatus, o.IsResubmission, o.CreatedDateTime, lateSubmissionsFrom, cutOffDate));
+                    o => IsEligible(o.RegulatorStatus, o.IsResubmission, o.CreatedDateTime, lateSubmissionsFrom, featureFlags.Value.EnableFreeRiders, cutOffDate));
             });
 
     public IReadOnlyList<PayCalPom> SelectLatestPomFiles(
@@ -94,7 +95,7 @@ internal sealed class AcceptedFileSelector(
                     p => (p.OrganisationId, p.SubmitterId, HalfPeriod: ToH1OrH2(p.SubmissionPeriod)),
                     p => p.FileName,
                     p => p.CreatedDateTime,
-                    p => IsEligible(p.RegulatorStatus, p.IsResubmission, p.CreatedDateTime, lateSubmissionsFrom, cutOffDate));
+                    p => IsEligible(p.RegulatorStatus, p.IsResubmission, p.CreatedDateTime, lateSubmissionsFrom, featureFlags.Value.EnableFreeRiders, cutOffDate));
             });
 
     public IReadOnlyDictionary<(int? OrganisationId, string? SubmitterId, string? SubmissionPeriod), string?>
@@ -111,7 +112,7 @@ internal sealed class AcceptedFileSelector(
                     c => (c.OrganisationId, c.SubmitterId, HalfPeriod: ToH1OrH2(c.SubmissionPeriod)),
                     c => c.FileName,
                     c => c.CreatedDateTime,
-                    c => IsEligible(c.RegulatorStatus, c.IsResubmission, c.CreatedDateTime, lateSubmissionsFrom, cutOffDate));
+                    c => IsEligible(c.RegulatorStatus, c.IsResubmission, c.CreatedDateTime, lateSubmissionsFrom, featureFlags.Value.EnableFreeRiders, cutOffDate));
 
                 // Re-key by each candidate's own SubmissionPeriod - callers look up a POM's own raw
                 // period (e.g. 2024-P1), which needs to resolve to its H1 group's winner, the same
@@ -124,7 +125,7 @@ internal sealed class AcceptedFileSelector(
                     .ToDictionary(x => x.Key, x => winnerByHalf[x.HalfKey]);
             });
 
-    private static bool IsEligible(string? regulatorStatus, bool isResubmission, DateTime? createdDateTime, DateTime lateSubmissionsFrom, DateTimeOffset? cutOffDate)
+    private static bool IsEligible(string? regulatorStatus, bool isResubmission, DateTime? createdDateTime, DateTime lateSubmissionsFrom, bool enableFreeRiders, DateTimeOffset? cutOffDate)
     {
         if (isResubmission && cutOffDate is not null && !(createdDateTime <= cutOffDate.Value.UtcDateTime))
             return false;
@@ -133,7 +134,8 @@ internal sealed class AcceptedFileSelector(
         {
             // A cancelled registration has to win so the producer is reported as Not Obligated, rather than falling back to an earlier one.
             "Accepted" or "Granted" or "Cancelled" => true,
-            "Pending" => !isResubmission && createdDateTime >= lateSubmissionsFrom,
+            // A late submission (free rider) - only once free riders are enabled.
+            "Pending" => enableFreeRiders && !isResubmission && createdDateTime >= lateSubmissionsFrom,
             _ => false
         };
     }

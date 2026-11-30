@@ -29,8 +29,12 @@ public class AcceptedFileSelectorTests
 
     private readonly AcceptedFileSelector selector = CreateSelector();
 
-    private static AcceptedFileSelector CreateSelector(int lateSubmissionsAfterMonth = 12, ILogger<AcceptedFileSelector>? logger = null) =>
+    // Free riders are on by default here so the late-submission rules can be exercised; the flag's own
+    // tests turn it off.
+    private static AcceptedFileSelector CreateSelector(
+        int lateSubmissionsAfterMonth = 12, ILogger<AcceptedFileSelector>? logger = null, bool enableFreeRiders = true) =>
         new(Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = lateSubmissionsAfterMonth }),
+            Options.Create(new FeatureFlagsOptions { EnableFreeRiders = enableFreeRiders }),
             logger ?? NullLogger<AcceptedFileSelector>.Instance);
 
     // Ported from epr-data's _REG_CASES (test_paycal_orgdata_sql.py), Granted/Accepted scenarios.
@@ -275,6 +279,56 @@ public class AcceptedFileSelectorTests
         var winners = CreateSelector(lateSubmissionsAfterMonth).SelectWinningPomFileNames(candidates, RelativeYear, cutOffDate: null);
 
         winners.Count.ShouldBe(expectSelected ? 1 : 0);
+    }
+
+    [TestMethod]
+    [DataRow(false, null)]
+    [DataRow(true, "INIT")]
+    public void SelectLatestOrganisationFiles_SelectsLatePendingSubmissionOnlyWhenFreeRidersEnabled(bool enableFreeRiders, string? expectedWinner)
+    {
+        var organisations = new[] { Organisation("INIT", Late, isResubmission: false, "Pending") };
+
+        var result = CreateSelector(enableFreeRiders: enableFreeRiders).SelectLatestOrganisationFiles(organisations, RelativeYear, cutOffDate: null);
+
+        result.Select(o => o.OrganisationName).ShouldBe(expectedWinner is null ? [] : [expectedWinner]);
+    }
+
+    [TestMethod]
+    [DataRow(false, null)]
+    [DataRow(true, "INIT")]
+    public void SelectLatestPomFiles_SelectsLatePendingSubmissionOnlyWhenFreeRidersEnabled(bool enableFreeRiders, string? expectedWinner)
+    {
+        var poms = new[] { Pom("INIT", Late, isResubmission: false, "Pending") };
+
+        var result = CreateSelector(enableFreeRiders: enableFreeRiders).SelectLatestPomFiles(poms, RelativeYear, cutOffDate: null);
+
+        result.Select(p => p.FileName).Distinct().ShouldBe(expectedWinner is null ? [] : [expectedWinner]);
+    }
+
+    [TestMethod]
+    [DataRow(false, null)]
+    [DataRow(true, "INIT")]
+    public void SelectWinningPomFileNames_SelectsLatePendingSubmissionOnlyWhenFreeRidersEnabled(bool enableFreeRiders, string? expectedWinner)
+    {
+        var candidates = new[] { Candidate("INIT", Late, isResubmission: false, "Pending") };
+
+        var winners = CreateSelector(enableFreeRiders: enableFreeRiders).SelectWinningPomFileNames(candidates, RelativeYear, cutOffDate: null);
+
+        winners.GetValueOrDefault((1, "SUBMITTER-1", "2025-P1")).ShouldBe(expectedWinner);
+    }
+
+    [TestMethod]
+    public void SelectLatestOrganisationFiles_WithFreeRidersDisabled_FallsBackPastLatePendingSubmission()
+    {
+        var organisations = new[]
+        {
+            Organisation("INIT", T0, isResubmission: false, "Accepted"),
+            Organisation("LATE", Late, isResubmission: false, "Pending"),
+        };
+
+        var result = CreateSelector(enableFreeRiders: false).SelectLatestOrganisationFiles(organisations, RelativeYear, cutOffDate: null);
+
+        result.Select(o => o.OrganisationName).ShouldBe(["INIT"]);
     }
 
     [TestMethod]

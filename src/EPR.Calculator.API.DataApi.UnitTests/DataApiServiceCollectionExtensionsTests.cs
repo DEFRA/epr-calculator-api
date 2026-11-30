@@ -69,6 +69,31 @@ public class DataApiServiceCollectionExtensionsTests
     }
 
     [TestMethod]
+    [DataRow(null, false)]
+    [DataRow("false", false)]
+    [DataRow("true", true)]
+    public void AddDataApi_BindsEnableFreeRiders_DefaultingToOff(string? enableFreeRiders, bool expected)
+    {
+        // FeatureFlags:EnableFreeRiders is what the FeatureFlags__EnableFreeRiders environment variable binds to.
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["CalculatorDataApi:LateSubmissionsAfterMonth"] = "12",
+                ["FeatureFlags:EnableFreeRiders"] = enableFreeRiders,
+            })
+            .Build());
+
+        services.AddDataApi(
+            loadTableConnectionString: _ => "Server=(local);Database=Unused;Trusted_Connection=True;TrustServerCertificate=True;",
+            loadTableCommandTimeout: _ => TimeSpan.FromMinutes(15),
+            loadTablesEnabled: _ => true);
+
+        services.BuildServiceProvider().GetRequiredService<IOptions<FeatureFlagsOptions>>().Value.EnableFreeRiders.ShouldBe(expected);
+    }
+
+    [TestMethod]
     public async Task AddDataApi_AppliesCommandTimeoutToTheLoadTableContext()
     {
         var services = new ServiceCollection();

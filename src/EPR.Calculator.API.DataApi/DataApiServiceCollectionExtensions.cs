@@ -53,6 +53,10 @@ public static class DataApiServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services
+            .AddOptions<FeatureFlagsOptions>()
+            .BindConfiguration(FeatureFlagsOptions.SectionKey);
+
         services.AddHttpClient<IStreamOrganisationsRequestHandler, StreamOrganisationsRequestHandler>(ConfigureHttpClient);
         services.AddHttpClient<IStreamPomsRequestHandler, StreamPomsRequestHandler>(ConfigureHttpClient);
 
