@@ -18,11 +18,11 @@ public class PomEligibilityFilterTests
         };
 
     [TestMethod]
-    public void Filter_WithBothHalvesAndRegistration_KeepsAllPoms()
+    public void Filter_WithBothHalves_KeepsAllPoms()
     {
         var poms = new[] { Pom(submissionPeriod: "2024-P1"), Pom(submissionPeriod: "2024-P4") };
 
-        var result = filter.Filter(poms, [1]);
+        var result = filter.Filter(poms);
 
         result.Count.ShouldBe(2);
     }
@@ -32,17 +32,7 @@ public class PomEligibilityFilterTests
     {
         var poms = new[] { Pom(submissionPeriod: "2024-P1") };
 
-        var result = filter.Filter(poms, [1]);
-
-        result.ShouldBeEmpty();
-    }
-
-    [TestMethod]
-    public void Filter_WithNoMatchingRegistration_DropsPoms()
-    {
-        var poms = new[] { Pom(submissionPeriod: "2024-P1"), Pom(submissionPeriod: "2024-P4") };
-
-        var result = filter.Filter(poms, []);
+        var result = filter.Filter(poms);
 
         result.ShouldBeEmpty();
     }
@@ -59,7 +49,7 @@ public class PomEligibilityFilterTests
             Pom(subsidiaryId: "SUB-2", submissionPeriod: "2024-P4")
         };
 
-        var result = filter.Filter(poms, [1]);
+        var result = filter.Filter(poms);
 
         result.Count.ShouldBe(2);
     }
@@ -74,7 +64,7 @@ public class PomEligibilityFilterTests
             Pom(organisationId: 2, submissionPeriod: "2024-P1") // org 2 never gets H2 - excluded
         };
 
-        var result = filter.Filter(poms, [1, 2]);
+        var result = filter.Filter(poms);
 
         result.Count.ShouldBe(2);
         result.ShouldAllBe(p => p.OrganisationId == 1);
@@ -90,7 +80,7 @@ public class PomEligibilityFilterTests
             Pom(submitterId: "SUBMITTER-2", submissionPeriod: "2024-P1") // different submitter, no H2 - excluded
         };
 
-        var result = filter.Filter(poms, [1]);
+        var result = filter.Filter(poms);
 
         result.Count.ShouldBe(2);
         result.ShouldAllBe(p => p.SubmitterId == "SUBMITTER-1");
@@ -101,7 +91,7 @@ public class PomEligibilityFilterTests
     {
         var poms = new[] { Pom(submissionPeriod: "not-a-period") };
 
-        var result = filter.Filter(poms, [1]);
+        var result = filter.Filter(poms);
 
         result.ShouldBeEmpty();
     }

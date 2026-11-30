@@ -3,29 +3,29 @@ using EPR.Calculator.Api.DataApi.CommonDataApi.Entities;
 namespace EPR.Calculator.Api.DataApi.PomEligibility;
 
 /// <summary>
-///     Filters raw POM rows down to those eligible for alignment, ported from the eligibility CTEs
-///     (both-halves-submitted and matching-registration checks) that previously lived in the Paycal POM stored procedure.
-///     Operates on the whole set of POMs (and organisations) for a run at once, since eligibility depends
-///     on cross-row aggregation (whether an organisation/submitter/period has submitted both halves of the
-///     year) and on the separately-streamed organisation data (whether a registration exists at all).
+///     Filters raw POM rows down to those eligible for alignment: those whose organisation/submitter
+///     has submitted both halves of the year. Operates on the whole set of POMs for a run at once,
+///     since eligibility depends on cross-row aggregation.
 /// </summary>
+/// <remarks>
+///     Registration is deliberately not checked here. <see cref="Alignment.ProducerErrorDetector" />
+///     matches POMs to registrations and raises "Missing Registration Data" for those with none, so
+///     dropping them here would hide that error.
+/// </remarks>
 internal interface IPomEligibilityFilter
 {
     /// <summary>
     ///     Returns only the POMs whose organisation/submitter/submission-period-year has submitted both
-    ///     H1 and H2, and whose organisation has an accepted registration (present in
-    ///     <paramref name="organisationIdsWithRegistration" />).
+    ///     H1 and H2.
     /// </summary>
-    IReadOnlyList<PayCalPom> Filter(IReadOnlyList<PayCalPom> poms, IReadOnlyCollection<int> organisationIdsWithRegistration);
+    IReadOnlyList<PayCalPom> Filter(IReadOnlyList<PayCalPom> poms);
 }
 
 internal sealed class PomEligibilityFilter : IPomEligibilityFilter
 {
-    public IReadOnlyList<PayCalPom> Filter(IReadOnlyList<PayCalPom> poms, IReadOnlyCollection<int> organisationIdsWithRegistration) =>
+    public IReadOnlyList<PayCalPom> Filter(IReadOnlyList<PayCalPom> poms) =>
         DataApiTelemetry.Trace(typeof(PomEligibilityFilter), nameof(Filter), () =>
         {
-            var registeredOrganisationIds = organisationIdsWithRegistration as HashSet<int> ?? organisationIdsWithRegistration.ToHashSet();
-
             // Parse each POM's submission period once, not once per group-key lookup - this runs over
             // every POM row for the run.
             var eligiblePeriods = poms
@@ -40,7 +40,6 @@ internal sealed class PomEligibilityFilter : IPomEligibilityFilter
 
             return poms
                 .Where(p =>
-                    registeredOrganisationIds.Contains(p.OrganisationId) &&
                     SubmissionPeriodClassification.TryParseYear(p.SubmissionPeriod, out var year) &&
                     eligiblePeriods.Contains((p.OrganisationId, p.SubmitterId, year)))
                 .ToList();
