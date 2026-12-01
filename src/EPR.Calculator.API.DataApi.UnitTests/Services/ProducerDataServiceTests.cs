@@ -38,7 +38,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -75,7 +75,7 @@ public class ProducerDataServiceTests
     public async Task GetProducerData_ObligationDeterminationRunsBeforeMapping()
     {
         var submitterId = Guid.NewGuid().ToString();
-        var rawOrganisation = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
+        var rawOrganisation = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
 
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
         mockDeterminer
@@ -107,7 +107,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "E",
@@ -158,7 +158,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = Guid.NewGuid().ToString(),
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "E",
@@ -191,7 +191,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -285,7 +285,7 @@ public class ProducerDataServiceTests
             Org = new PayCalOrganisation
             {
                 OrganisationId = 1, OrganisationName = "Org Co",
-                SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted",
+                SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O", HasH1 = true, HasH2 = true
@@ -390,7 +390,7 @@ public class ProducerDataServiceTests
                 StatusCode = "01",
                 SubmitterId = Guid.NewGuid().ToString(),
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -430,9 +430,9 @@ public class ProducerDataServiceTests
     {
         const string submitterA = "00000000-0000-0000-0000-00000000000a";
         const string submitterB = "00000000-0000-0000-0000-00000000000b";
-        var orgTwo = new PayCalOrganisation { OrganisationId = 2, OrganisationName = "Two", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
-        var orgOneSubmitterB = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One B", SubmitterId = submitterB, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
-        var orgOneSubmitterA = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One A", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
+        var orgTwo = new PayCalOrganisation { OrganisationId = 2, OrganisationName = "Two", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
+        var orgOneSubmitterB = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One B", SubmitterId = submitterB, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
+        var orgOneSubmitterA = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One A", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
 
         IReadOnlyList<PayCalOrganisation>? determined = null;
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
@@ -453,14 +453,16 @@ public class ProducerDataServiceTests
     public async Task GetProducerData_PicksLatestRegistrationRegardlessOfSize_ThenKeepsOnlyLargeOrganisations()
     {
         var submitterId = Guid.NewGuid().ToString();
-        PayCalOrganisation Registration(int organisationId, string fileName, int day, string size) => new()
+        // The original is Granted; the later resubmission is Accepted.
+        PayCalOrganisation Registration(int organisationId, string fileName, int day, string size, bool isResubmission) => new()
         {
             OrganisationId = organisationId, OrganisationName = $"Org {organisationId}", SubmitterId = submitterId, SubmissionPeriodYear = 2024,
-            RegulatorStatus = "Accepted", FileName = fileName, CreatedDateTime = new DateTime(2024, 1, day), OrganisationSize = size
+            RegulatorStatus = isResubmission ? "Accepted" : "Granted", IsResubmission = isResubmission,
+            FileName = fileName, CreatedDateTime = new DateTime(2024, 1, day), OrganisationSize = size
         };
 
-        var nowSmall = new[] { Registration(1, "org1-old", 1, "L"), Registration(1, "org1-new", 2, "S") };
-        var nowLarge = new[] { Registration(2, "org2-old", 1, "S"), Registration(2, "org2-new", 2, "L") };
+        var nowSmall = new[] { Registration(1, "org1-old", 1, "L", isResubmission: false), Registration(1, "org1-new", 2, "S", isResubmission: true) };
+        var nowLarge = new[] { Registration(2, "org2-old", 1, "S", isResubmission: false), Registration(2, "org2-new", 2, "L", isResubmission: true) };
 
         IReadOnlyList<PayCalOrganisation>? determined = null;
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
@@ -483,7 +485,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             HasH1 = true,
             HasH2 = true
@@ -516,7 +518,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             HasH1 = true,
             HasH2 = true
@@ -546,7 +548,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             // The real flags calculator reads every winning POM row whatever its size, so both are set.
             HasH1 = true,
@@ -701,14 +703,14 @@ public class ProducerDataServiceTests
     [TestMethod]
     public async Task GetProducerData_JoinedSchemeMidYearWithPendingSchemeResubmission_RaisesMissingRegistration()
     {
-        // The scheme's Accepted file covers org 1 only; its Pending resubmission adds org 2.
+        // The scheme's Granted original covers org 1 only; its Pending resubmission adds org 2.
         // A Pending resubmission is never selected, so org 2 has no usable registration.
-        var schemeAccepted = Registration(1, "Accepted", fileName: "scheme-v1", created: new DateTime(RelativeYear, 1, 10));
+        var schemeGranted = Registration(1, "Granted", fileName: "scheme-v1", created: new DateTime(RelativeYear, 1, 10));
         var schemeResubmissionOrg1 = Registration(1, "Pending", fileName: "scheme-v2", created: new DateTime(RelativeYear, 6, 1), isResubmission: true);
         var schemeResubmissionOrg2 = Registration(2, "Pending", fileName: "scheme-v2", created: new DateTime(RelativeYear, 6, 1), isResubmission: true);
 
         var service = CreateRealPipelineService(
-            [schemeAccepted, schemeResubmissionOrg1, schemeResubmissionOrg2],
+            [schemeGranted, schemeResubmissionOrg1, schemeResubmissionOrg2],
             [.. AcceptedH1AndH2(1), .. AcceptedH1AndH2(2)]);
 
         var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
@@ -722,10 +724,8 @@ public class ProducerDataServiceTests
     [TestMethod]
     [DataRow("Queried", false)]
     [DataRow("Refused", false)]
-    [DataRow("Rejected", false)]
-    [DataRow("Uploaded", false)]
     [DataRow("Pending", false)] // an on-time Pending original
-    [DataRow("Queried", true)]
+    [DataRow("Rejected", true)]
     [DataRow("Pending", true)]
     public async Task GetProducerData_RegistrationNotApproved_RaisesMissingRegistration(string regulatorStatus, bool isResubmission)
     {
@@ -799,7 +799,6 @@ public class ProducerDataServiceTests
 
     [TestMethod]
     [DataRow("Granted", "2025-02-01")]
-    [DataRow("Accepted", "2025-02-01")]
     [DataRow("Pending", "2026-01-02")] // a late Pending original: created on or after 1 Jan of Y+1
     public async Task GetProducerData_UsableRegistration_IsBilledWithNoErrors(string regulatorStatus, string createdDate)
     {
