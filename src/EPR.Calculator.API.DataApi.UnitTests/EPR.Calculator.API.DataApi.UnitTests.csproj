@@ -21,6 +21,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="TestData\data-selection-scenarios.csv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="TestData\myc-obligation-determination-test-cases.csv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
