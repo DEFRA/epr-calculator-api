@@ -32,7 +32,8 @@ public class DataApiServiceCollectionExtensionsTests
         services.AddDataApi(
             loadTableConnectionString: _ => "Server=(local);Database=Unused;Trusted_Connection=True;TrustServerCertificate=True;",
             loadTableCommandTimeout: _ => TimeSpan.FromMinutes(15),
-            loadTablesEnabled: _ => loadTablesEnabled);
+            loadTablesEnabled: _ => loadTablesEnabled,
+            freeRidersEnabled: _ => false);
 
         var provider = services.BuildServiceProvider();
 
@@ -58,7 +59,8 @@ public class DataApiServiceCollectionExtensionsTests
         services.AddDataApi(
             loadTableConnectionString: _ => "Server=(local);Database=Unused;Trusted_Connection=True;TrustServerCertificate=True;",
             loadTableCommandTimeout: _ => TimeSpan.FromMinutes(15),
-            loadTablesEnabled: _ => true);
+            loadTablesEnabled: _ => true,
+            freeRidersEnabled: _ => false);
 
         var resolve = () => services.BuildServiceProvider().GetRequiredService<IOptions<CalculatorDataApiOptions>>().Value;
 
@@ -66,6 +68,26 @@ public class DataApiServiceCollectionExtensionsTests
             resolve().LateSubmissionsAfterMonth.ShouldBe(int.Parse(lateSubmissionsAfterMonth!));
         else
             Should.Throw<OptionsValidationException>(resolve);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AddDataApi_AppliesFreeRidersEnabled(bool freeRidersEnabled)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["CalculatorDataApi:LateSubmissionsAfterMonth"] = "12" })
+            .Build());
+
+        services.AddDataApi(
+            loadTableConnectionString: _ => "Server=(local);Database=Unused;Trusted_Connection=True;TrustServerCertificate=True;",
+            loadTableCommandTimeout: _ => TimeSpan.FromMinutes(15),
+            loadTablesEnabled: _ => true,
+            freeRidersEnabled: _ => freeRidersEnabled);
+
+        services.BuildServiceProvider().GetRequiredService<IOptions<CalculatorDataApiOptions>>().Value.EnableFreeRiders.ShouldBe(freeRidersEnabled);
     }
 
     [TestMethod]
@@ -77,7 +99,8 @@ public class DataApiServiceCollectionExtensionsTests
         services.AddDataApi(
             loadTableConnectionString: _ => "Server=(local);Database=Unused;Trusted_Connection=True;TrustServerCertificate=True;",
             loadTableCommandTimeout: _ => TimeSpan.FromMinutes(15),
-            loadTablesEnabled: _ => true);
+            loadTablesEnabled: _ => true,
+            freeRidersEnabled: _ => false);
 
         var provider = services.BuildServiceProvider();
 

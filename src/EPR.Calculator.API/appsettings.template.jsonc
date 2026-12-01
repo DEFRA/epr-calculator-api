@@ -76,5 +76,9 @@
 
   "CalculatorDataApi": {
     "LateSubmissionsAfterMonth": 12
+  },
+
+  "FeatureFlags": {
+    "EnableFreeRiders": false
   }
 }

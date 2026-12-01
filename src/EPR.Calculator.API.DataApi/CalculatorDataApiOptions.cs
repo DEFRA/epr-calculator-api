@@ -15,4 +15,11 @@ internal sealed record CalculatorDataApiOptions
     /// </summary>
     [Range(1, 12)]
     public int LateSubmissionsAfterMonth { get; init; }
+
+    /// <summary>
+    ///     Whether late submissions (free riders) are selected at all. Set by the host through
+    ///     <see cref="DataApiServiceCollectionExtensions.AddDataApi" />, not bound from this section. While
+    ///     off, Pending submissions are never selected.
+    /// </summary>
+    public bool EnableFreeRiders { get; set; }
 }

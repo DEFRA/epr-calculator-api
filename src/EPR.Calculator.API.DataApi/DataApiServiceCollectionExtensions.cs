@@ -27,6 +27,11 @@ public static class DataApiServiceCollectionExtensions
     ///     run always reads from the load tables; this only controls whether they're refreshed first.
     ///     Resolved when the options are first read, so the choice is made at run time.
     /// </param>
+    /// <param name="freeRidersEnabled">
+    ///     Whether runs include late submissions (free riders): Pending original submissions created after
+    ///     <see cref="CalculatorDataApiOptions.LateSubmissionsAfterMonth" /> in the relative year. While
+    ///     off, Pending submissions are never selected. Resolved when the options are first read.
+    /// </param>
     /// <param name="captureMemoryMetrics">
     ///     Whether DataApi's activity traces carry allocated/heap-bytes tags - off by default, since
     ///     that was measured expensive under Azure Monitor at production activity volumes; the
@@ -37,6 +42,7 @@ public static class DataApiServiceCollectionExtensions
         Func<IServiceProvider, string> loadTableConnectionString,
         Func<IServiceProvider, TimeSpan> loadTableCommandTimeout,
         Func<IServiceProvider, bool> loadTablesEnabled,
+        Func<IServiceProvider, bool> freeRidersEnabled,
         bool captureMemoryMetrics = false)
     {
         DataApiTelemetry.CaptureMemoryMetrics = captureMemoryMetrics;
@@ -50,6 +56,7 @@ public static class DataApiServiceCollectionExtensions
         services
             .AddOptions<CalculatorDataApiOptions>()
             .BindConfiguration(CalculatorDataApiOptions.SectionKey)
+            .Configure<IServiceProvider>((options, provider) => options.EnableFreeRiders = freeRidersEnabled(provider))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
