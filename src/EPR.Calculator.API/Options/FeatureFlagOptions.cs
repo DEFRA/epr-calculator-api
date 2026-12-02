@@ -11,4 +11,6 @@ public record FeatureFlagOptions
     ///     and POM files. Off until the rest of RPD is ready for free riders.
     /// </summary>
     public bool EnableFreeRiders { get; init; }
+
+    public bool UploadFssBillingFileToBlobStorage { get; init; }
 }
