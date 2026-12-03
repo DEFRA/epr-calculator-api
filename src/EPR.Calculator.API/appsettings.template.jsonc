@@ -80,6 +80,6 @@
 
   "FeatureFlags": {
     "EnableFreeRiders": false,
-    "UploadFssBillingFileToBlobStorage": true
+    "DownloadFromBlobStorage": true
   }
 }
