@@ -68,6 +68,7 @@ resources:
 
 jobs:
   - job: RunSQLMigrationScript
+    timeoutInMinutes: 180
     displayName: Executing Migration Script
     steps:
       - template: templates/docker-run-sql-migration.yaml@CommonTemplates
