@@ -113,14 +113,16 @@ internal sealed class ProducerDataService(
             .Where(o => o.Org.RegulatorStatus is not "Cancelled")
             .Select(o => o.Org.OrganisationId)
             .ToHashSet();
-        var eligiblePoms = pipeline.PomEligibilityFilter.Filter(rawPoms, registeredOrganisationIds);
+        // Only Large POM rows reach the H1 and H2 gate, so a Small H2 file can't make a Large H1 file eligible.
+        var largePoms = rawPoms.Where(p => p.OrganisationSize == LargeOrganisationSize).ToList();
+        var eligiblePoms = pipeline.PomEligibilityFilter.Filter(largePoms, registeredOrganisationIds);
         var organisationsWithPeriodFlags = pipeline.OrganisationPeriodFlagsCalculator.ApplyPeriodFlags(rawOrganisations, rawPoms);
 
         var organisations = organisationsWithPeriodFlags.Select(ValidateOrganisation).ToImmutableList();
-        // sp_GetPaycalPomData applied the large-organisation and reportable-packaging filters upstream
-        // of every consumer, error detection included - but only after file selection and eligibility.
+        // sp_GetPaycalPomData applied the reportable-packaging filter upstream of every consumer, error
+        // detection included - but only after file selection, the large-organisation filter and eligibility.
         var poms = eligiblePoms
-            .Where(p => p.OrganisationSize == LargeOrganisationSize && IsReportablePackaging(p))
+            .Where(IsReportablePackaging)
             .Select(NormalisePom)
             .ToImmutableList();
 
