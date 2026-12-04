@@ -417,6 +417,8 @@ namespace EPR.Calculator.API.UnitTests.Services
             Assert.HasCount(1, result.Records);
             Assert.AreEqual("Noaction", result.Records[0].BillingInstructionAcceptReject);
             Assert.AreEqual(1, result.TotalNoActionRecords);
+            Assert.AreEqual(1, result.TotalNoStatusRecords);
+            Assert.AreEqual(0, result.TotalPendingRecords);
         }
 
         [TestMethod]
@@ -472,6 +474,29 @@ namespace EPR.Calculator.API.UnitTests.Services
             Assert.IsNotNull(result);
             Assert.HasCount(1, result.Records);
             Assert.AreEqual("Accepted", result.Records[0].BillingInstructionAcceptReject);
+        }
+
+        [TestMethod]
+        public async Task GetProducerBillingInstructions_FiltersByNoStatus()
+        {
+            // Arrange
+            await SeedAsync(
+                CreateRun(1),
+                CreateBillingInstruction(producerId: 11, runId: 1, suggestedInstruction: "-", suggestedInvoiceAmount: 100, acceptRejectStatus: null),
+                CreateBillingInstruction(producerId: 12, runId: 1, suggestedInstruction: "Initial", suggestedInvoiceAmount: 200, acceptRejectStatus: null),
+                CreateBillingInstruction(producerId: 13, runId: 1, suggestedInstruction: "Delta", suggestedInvoiceAmount: 300, acceptRejectStatus: "Accepted"));
+            var request = CreateRequest(new ProducerBillingInstructionsSearchQueryDto { Status = new List<string> { "Noaction" } });
+
+            // Act
+            var result = await this.service.GetProducerBillingInstructionsAsync(1, request, CancellationToken.None);
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.HasCount(1, result.Records);
+            Assert.AreEqual(11, result.Records[0].ProducerId);
+            Assert.AreEqual(1, result.TotalNoStatusRecords);
+            Assert.AreEqual(1, result.TotalPendingRecords);
+            Assert.AreEqual(1, result.TotalAcceptedRecords);
         }
 
         [TestMethod]

@@ -80,7 +80,18 @@ namespace EPR.Calculator.API.UnitTests.Validators
             };
             var result = validator.TestValidate(dto);
             result.ShouldHaveValidationErrorFor("SearchQuery.Status")
-                .WithErrorMessage("Status can only contain: Accepted, Rejected, Pending.");
+                .WithErrorMessage("Status can only contain: Accepted, Rejected, Pending, Noaction.");
+        }
+
+        [TestMethod]
+        public void Should_NotHaveValidationError_When_Status_IsValid()
+        {
+            var dto = new ProducerBillingInstructionsRequestDto
+            {
+                SearchQuery = new ProducerBillingInstructionsSearchQueryDto { Status = new[] { "Accepted", "Rejected", "Pending", "Noaction" } },
+            };
+            var result = validator.TestValidate(dto);
+            result.ShouldNotHaveValidationErrorFor("SearchQuery.Status");
         }
 
         [TestMethod]
