@@ -6,7 +6,10 @@ namespace EPR.Calculator.API.Validators;
 
 public class ProducerBillingInstructionsSearchQueryDtoValidator : AbstractValidator<ProducerBillingInstructionsSearchQueryDto>
 {
-    private static readonly HashSet<string> AllowedStatuses = Enum.GetNames<BillingStatus>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+    // Rows with a no-action suggestion report "Noaction" as their status, so it can be searched on but never set.
+    private static readonly HashSet<string> AllowedStatuses = Enum.GetNames<BillingStatus>()
+        .Append(BillingInstructionAction.Noaction.ToString())
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> AllowedInstructionSuggestions = Enum.GetNames<BillingInstructionAction>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public ProducerBillingInstructionsSearchQueryDtoValidator()
