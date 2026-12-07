@@ -213,12 +213,50 @@ public class AcceptedFileSelectorTests
         var poms = new[] { (Period: first, Created: T0), (Period: second, Created: T1), (Period: third, Created: T2) }
             .Select(f => new PayCalPom { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = f.Period, FileName = f.Period, RegulatorStatus = "Accepted", CreatedDateTime = f.Created })
             .ToList();
+
+        AssertSelectedPomFiles(poms, cutOffDate: null, expectedWinners.Split(';'));
+    }
+
+    [TestMethod]
+    [DataRow("Rejected", false, DisplayName = "A Rejected whole-year file doesn't replace H1 and H2")]
+    [DataRow("Uploaded", false, DisplayName = "An Uploaded whole-year file doesn't replace H1 and H2")]
+    [DataRow("Pending", false, DisplayName = "An on-time Pending whole-year file doesn't replace H1 and H2")]
+    [DataRow("Accepted", true, DisplayName = "A whole-year resubmission after the cut-off date doesn't replace H1 and H2")]
+    public void SelectPomFiles_IneligibleWholeYearFileReplacesNothing(string status, bool isResubmissionAfterCutOff)
+    {
+        var poms = new List<PayCalPom>
+        {
+            new() { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = "2025-H1", FileName = "H1", RegulatorStatus = "Accepted", CreatedDateTime = T0 },
+            new() { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = "2025-H2", FileName = "H2", RegulatorStatus = "Accepted", CreatedDateTime = T1 },
+            new() { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = "2025-P0", FileName = "P0", RegulatorStatus = status, IsResubmission = isResubmissionAfterCutOff, CreatedDateTime = isResubmissionAfterCutOff ? After : T2 }
+        };
+
+        AssertSelectedPomFiles(poms, CutOffDate, ["H1", "H2"]);
+    }
+
+    [TestMethod]
+    [DataRow(2, "SUBMITTER-1", "2025-P0", DisplayName = "A whole-year file doesn't replace another organisation's files")]
+    [DataRow(1, "SUBMITTER-2", "2025-P0", DisplayName = "A whole-year file doesn't replace another submitter's files")]
+    [DataRow(1, "SUBMITTER-1", "2024-P0", DisplayName = "A whole-year file doesn't replace another year's files")]
+    public void SelectPomFiles_WholeYearFileOnlyReplacesItsOwnOrganisationSubmitterAndYear(int organisationId, string submitterId, string period)
+    {
+        var poms = new List<PayCalPom>
+        {
+            new() { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = "2025-H1", FileName = "H1", RegulatorStatus = "Accepted", CreatedDateTime = T0 },
+            new() { OrganisationId = 1, SubmitterId = "SUBMITTER-1", SubmissionPeriod = "2025-H2", FileName = "H2", RegulatorStatus = "Accepted", CreatedDateTime = T1 },
+            new() { OrganisationId = organisationId, SubmitterId = submitterId, SubmissionPeriod = period, FileName = "P0", RegulatorStatus = "Accepted", CreatedDateTime = T2 }
+        };
+
+        AssertSelectedPomFiles(poms, cutOffDate: null, ["H1", "H2", "P0"]);
+    }
+
+    private void AssertSelectedPomFiles(List<PayCalPom> poms, DateTimeOffset? cutOffDate, string[] expected)
+    {
         var candidates = poms.Select(p => new PomFileCandidate(p.OrganisationId, p.SubmitterId, p.SubmissionPeriod, p.FileName, p.IsResubmission, p.RegulatorStatus, p.CreatedDateTime)).ToList();
 
-        var selected = selector.SelectLatestPomFiles(poms, RelativeYear, cutOffDate: null);
-        var winners = selector.SelectWinningPomFileNames(candidates, RelativeYear, cutOffDate: null);
+        var selected = selector.SelectLatestPomFiles(poms, RelativeYear, cutOffDate);
+        var winners = selector.SelectWinningPomFileNames(candidates, RelativeYear, cutOffDate);
 
-        string[] expected = expectedWinners.Split(';');
         selected.Select(p => p.FileName).ShouldBe(expected);
         candidates
             .Where(c => winners.TryGetValue((c.OrganisationId, c.SubmitterId, c.SubmissionPeriod), out var winner) && winner == c.FileName)
