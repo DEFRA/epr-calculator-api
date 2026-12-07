@@ -575,6 +575,40 @@ public class ProducerDataServiceTests
     }
 
     [TestMethod]
+    [DataRow("O", DisplayName = "Obligated: not calculated and no error")]
+    [DataRow("E", DisplayName = "Not Obligated: no packaging data in the run, so not reported")]
+    public async Task GetProducerData_LargeH1AndH2ReplacedBySmallWholeYearFile_ExcludesProducer(string obligationStatus)
+    {
+        var submitterId = Guid.NewGuid().ToString();
+        var org = new FlaggedOrganisation
+        {
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2026, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            ObligationStatus = obligationStatus,
+            ErrorCode = obligationStatus == "E" ? "Not Obligated" : null,
+            HasH1 = true,
+            HasH2 = false
+        };
+        PayCalPom LineItem(string submissionPeriod, int month, string size) => new()
+        {
+            OrganisationId = 1, RegulatorStatus = "Accepted", SubmitterId = submitterId, SubmissionPeriod = submissionPeriod, PackagingType = "HH", PackagingMaterial = "PL",
+            PackagingMaterialWeight = 100, FileName = submissionPeriod, CreatedDateTime = new DateTime(2026, month, 1), OrganisationSize = size
+        };
+
+        var service = CreateService(
+            orgs: [org],
+            poms: [LineItem("2025-H1", 1, "L"), LineItem("2025-H2", 2, "L"), LineItem("2025-P0", 3, "S")],
+            eligibilityFilter: new PomEligibilityFilter());
+
+        var result = await service.GetProducerData(2026, null, ["PL"]);
+
+        var record = result.Single();
+        record.ReportedMaterials.ShouldBeEmpty();
+        record.Warnings.ShouldBeEmpty();
+        record.Errors.ShouldAllBe(e => !e.HasPom);
+        record.Errors.Count.ShouldBe(obligationStatus == "E" ? 1 : 0);
+    }
+
+    [TestMethod]
     public async Task GetProducerData_WhenBothStreamsFail_Throws()
     {
         var service = CreateService(

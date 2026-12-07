@@ -23,4 +23,8 @@ internal static class SubmissionPeriodClassification
     public static bool IsH2(string submissionPeriod, int year) =>
         (year > 2024 && submissionPeriod.EndsWith("-H2", StringComparison.Ordinal)) ||
         submissionPeriod == "2024-P4";
+
+    /// <summary>A small producer's whole-year file ("&lt;year&gt;-P0"), covering both halves.</summary>
+    public static bool IsWholeYear(string submissionPeriod, int year) =>
+        submissionPeriod == $"{year}-P0";
 }
