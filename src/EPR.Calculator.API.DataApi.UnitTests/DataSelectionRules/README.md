@@ -38,6 +38,12 @@ files are usable, Uploaded and Rejected files never are, and Pending follows the
 
 - The file that counts replaces earlier files for that half *entirely*, not line by line.
 - For 2024 data, H1 was submitted for one of P1, P2 or P3; P4 is H2.
+- A small organisation submits a single whole-year file (P0) instead of H1 and H2. It covers both halves,
+  so it competes with both H1 and H2 files. A later P0 replaces earlier H1 and H2 files. A later H1 or H2
+  file replaces an earlier P0 entirely, so if the P0 had replaced the other half's file, that half is left
+  with no file.
+- A small H1 or H2 file isn't expected (a small organisation should submit P0 instead), but is handled
+  the same way.
 - Only large-organisation lines in the file that counts are used.
 
 ### 3. Complete packaging year
@@ -94,7 +100,8 @@ and the variation in brackets.
 The rows under the scenario name are:
 
 - **Registration**: one registration file row. **Name** is the producer's name (default "Producer 101").
-- **Packaging**: one line of a packaging file. A Period of H1 or H2 means that half of the year before the run.
+- **Packaging**: one line of a packaging file. A Period of H1 or H2 means that half of the year before the run,
+  and P0 a whole-year file for that year.
   **Type** is the packaging type (rule 4). Lines with the same **File** are in the same file.
 - **Expect**: what should happen to a producer (or subsidiary):
   - **Result** is `Included`, `Error` or `Not in results`.

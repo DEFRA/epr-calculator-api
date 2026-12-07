@@ -15,7 +15,7 @@ namespace EPR.Calculator.API.DataApi.UnitTests.DataSelectionRules;
 ///     <para>The rows that follow it have a <b>Row</b> type:</para>
 ///     <list type="bullet">
 ///         <item><b>Registration</b> - a registration file row.</item>
-///         <item><b>Packaging</b> - one line of a packaging file. <b>Period</b> H1/H2 means that half of the year before the run year.</item>
+///         <item><b>Packaging</b> - one line of a packaging file. <b>Period</b> H1/H2 means that half of the year before the run year; P0 is a whole-year file for that year.</item>
 ///         <item>
 ///             <b>Expect</b> - an expected outcome for a producer/subsidiary. <b>Result</b> is Included, Error or
 ///             Not in results; <b>Error or warning</b> lists every error (for Error) or warning (for Included),
@@ -211,7 +211,7 @@ public static class ScenarioMatrixLoader
 
         private string ToPeriod(string period) => period switch
         {
-            "H1" or "H2" => $"{runYear - 1}-{period}",
+            "H1" or "H2" or "P0" => $"{runYear - 1}-{period}",
             _ => period
         };
     }
