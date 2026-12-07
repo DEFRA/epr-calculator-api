@@ -38,6 +38,19 @@ public class PomEligibilityFilterTests
     }
 
     [TestMethod]
+    [DataRow(new[] { "2025-P0" }, DisplayName = "A whole-year file alone isn't a complete year")]
+    [DataRow(new[] { "2025-H1", "2025-P0" }, DisplayName = "A whole-year file doesn't count as H2")]
+    [DataRow(new[] { "2025-P0", "2025-H2" }, DisplayName = "A whole-year file doesn't count as H1")]
+    public void Filter_WholeYearFileNeverCountsAsH1OrH2(string[] periods)
+    {
+        var poms = periods.Select(period => Pom(submissionPeriod: period)).ToArray();
+
+        var result = filter.Filter(poms);
+
+        result.ShouldBeEmpty();
+    }
+
+    [TestMethod]
     public void Filter_GateIsPerOrganisation_IgnoringSubsidiary()
     {
         // Sub-1 alone only ever submits H1; Sub-2 alone only ever submits H2. Since the gate groups by
