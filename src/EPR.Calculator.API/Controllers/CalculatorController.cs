@@ -130,22 +130,41 @@ public class CalculatorController(
     }
 
     [HttpGet("calculatorRuns")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CalculatorRunsPageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetCalculatorRuns(
-        [FromQuery] RelativeYear? relativeYear,
-        [FromQuery] string? runName,
+        [FromQuery] CalculatorRunsQueryDto query,
         CancellationToken cancellationToken)
     {
-        var runDtos = await dbContext.CalculatorRuns
+        var relativeYear = query.RelativeYear;
+        var runName = query.RunName;
+        var includeDeleted = query.IncludeDeleted;
+
+        var runs = dbContext.CalculatorRuns
             .Where(run => relativeYear == null || run.RelativeYear == relativeYear)
             .Where(run => runName == null || EF.Functions.Like(run.Name, runName)) // Safe for user-supplied query params (parameterised SQL). Supports LIKE wildcards: %, _.
-            .OrderByDescending(run => run.CreatedAt)
+            .Where(run => includeDeleted || run.Classification != RunClassification.Deleted);
+
+        var totalRecords = await runs.CountAsync(cancellationToken);
+
+        var orderedRuns = query.Sort == CalculatorRunsSort.Oldest
+            ? runs.OrderBy(run => run.CreatedAt).ThenBy(run => run.Id)
+            : runs.OrderByDescending(run => run.CreatedAt).ThenByDescending(run => run.Id);
+
+        var records = await orderedRuns
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(CalcRunMapper.ToDto)
             .ToListAsync(cancellationToken);
 
-        return Ok(runDtos);
+        return Ok(new CalculatorRunsPageDto
+        {
+            Records = records,
+            TotalRecords = totalRecords,
+            PageNumber = query.PageNumber,
+            PageSize = query.PageSize
+        });
     }
 
     [HttpGet]
