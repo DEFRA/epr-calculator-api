@@ -22,7 +22,7 @@ public class BillingRunContextBuilderTests : TestsFor<BillingRunContextBuilder>
             Name = "Valid test run",
             Classification = RunClassification.Initial,
             CalculationRunStatus = CalculationRunStatus.Completed,
-            BillingRunStatus = BillingRunStatus.None,
+            BillingRunStatus = BillingRunStatus.Started,
             DefaultParameterSettingMasterId = 1,
             LapcapDataMasterId = 1,
             OrgPomDataLoadedAt = DateTime.UtcNow,

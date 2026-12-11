@@ -132,11 +132,12 @@ public class CalculatorRunIntegrationTests : BaseIntegrationTest
 
     private static async Task<BillingRunResult> PerformBillingRun(ApplicationDBContext dbContext, int runId, string user)
     {
-        // Simulates the billing run being started by a user in the FE
+        // Simulates the billing run being started by a user in the FE, which claims the run (Started) before queuing it
         {
             var calcRun = await dbContext.CalculatorRuns.SingleAsync(r => r.Id == runId);
             calcRun.Classification = RunClassification.Initial;
-            calcRun.BillingRunStatus = BillingRunStatus.None;
+            calcRun.BillingRunStatus = BillingRunStatus.Started;
+            calcRun.BillingRunStartedAt = DateTime.UtcNow;
             await dbContext.SaveChangesAsync();
         }
 
