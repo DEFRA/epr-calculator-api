@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using EPR.Calculator.Api.DataApi;
 using EPR.Calculator.Api.DataApi.AcceptedFileSelection;
@@ -37,7 +38,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -74,7 +75,7 @@ public class ProducerDataServiceTests
     public async Task GetProducerData_ObligationDeterminationRunsBeforeMapping()
     {
         var submitterId = Guid.NewGuid().ToString();
-        var rawOrganisation = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
+        var rawOrganisation = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
 
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
         mockDeterminer
@@ -106,7 +107,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "E",
@@ -157,7 +158,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = Guid.NewGuid().ToString(),
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "E",
@@ -190,7 +191,7 @@ public class ProducerDataServiceTests
                 OrganisationName = "Org Co",
                 SubmitterId = submitterId,
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -284,7 +285,7 @@ public class ProducerDataServiceTests
             Org = new PayCalOrganisation
             {
                 OrganisationId = 1, OrganisationName = "Org Co",
-                SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted",
+                SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O", HasH1 = true, HasH2 = true
@@ -389,7 +390,7 @@ public class ProducerDataServiceTests
                 StatusCode = "01",
                 SubmitterId = Guid.NewGuid().ToString(),
                 SubmissionPeriodYear = 2024,
-                RegulatorStatus = "Accepted",
+                RegulatorStatus = "Granted",
                 OrganisationSize = "L"
             },
             ObligationStatus = "O",
@@ -425,36 +426,13 @@ public class ProducerDataServiceTests
     }
 
     [TestMethod]
-    public async Task GetProducerData_PomEligibility_ExcludesCancelledRegistrationsFromTheGate()
-    {
-        var submitterId = Guid.NewGuid().ToString();
-        var granted = new FlaggedOrganisation { Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "A", SubmitterId = submitterId, RegulatorStatus = "Granted", SubmissionPeriodYear = 2024, OrganisationSize = "L" }, ObligationStatus = "O", HasH1 = false, HasH2 = false };
-        var accepted = new FlaggedOrganisation { Org = new PayCalOrganisation { OrganisationId = 2, OrganisationName = "B", SubmitterId = submitterId, RegulatorStatus = "Accepted", SubmissionPeriodYear = 2024, OrganisationSize = "L" }, ObligationStatus = "O", HasH1 = false, HasH2 = false };
-        var cancelled = new FlaggedOrganisation { Org = new PayCalOrganisation { OrganisationId = 3, OrganisationName = "C", SubmitterId = submitterId, RegulatorStatus = "Cancelled", SubmissionPeriodYear = 2024, OrganisationSize = "L" }, ObligationStatus = "E", HasH1 = false, HasH2 = false };
-
-        IReadOnlyCollection<int>? capturedIds = null;
-        var mockEligibilityFilter = new Mock<IPomEligibilityFilter>();
-        mockEligibilityFilter
-            .Setup(f => f.Filter(It.IsAny<IReadOnlyList<PayCalPom>>(), It.IsAny<IReadOnlyCollection<int>>()))
-            .Callback((IReadOnlyList<PayCalPom> _, IReadOnlyCollection<int> ids) => capturedIds = ids)
-            .Returns((IReadOnlyList<PayCalPom> p, IReadOnlyCollection<int> _) => p);
-
-        var service = CreateService(orgs: [granted, accepted, cancelled], poms: [], eligibilityFilter: mockEligibilityFilter.Object);
-
-        await service.GetProducerData(2024, null, []);
-
-        capturedIds.ShouldNotBeNull();
-        capturedIds.OrderBy(x => x).ShouldBe([1, 2]);
-    }
-
-    [TestMethod]
     public async Task GetProducerData_OrdersOrganisationsDeterministicallyBeforeObligationDetermination()
     {
         const string submitterA = "00000000-0000-0000-0000-00000000000a";
         const string submitterB = "00000000-0000-0000-0000-00000000000b";
-        var orgTwo = new PayCalOrganisation { OrganisationId = 2, OrganisationName = "Two", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
-        var orgOneSubmitterB = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One B", SubmitterId = submitterB, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
-        var orgOneSubmitterA = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One A", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" };
+        var orgTwo = new PayCalOrganisation { OrganisationId = 2, OrganisationName = "Two", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
+        var orgOneSubmitterB = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One B", SubmitterId = submitterB, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
+        var orgOneSubmitterA = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "One A", SubmitterId = submitterA, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" };
 
         IReadOnlyList<PayCalOrganisation>? determined = null;
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
@@ -475,14 +453,16 @@ public class ProducerDataServiceTests
     public async Task GetProducerData_PicksLatestRegistrationRegardlessOfSize_ThenKeepsOnlyLargeOrganisations()
     {
         var submitterId = Guid.NewGuid().ToString();
-        PayCalOrganisation Registration(int organisationId, string fileName, int day, string size) => new()
+        // The original is Granted; the later resubmission is Accepted.
+        PayCalOrganisation Registration(int organisationId, string fileName, int day, string size, bool isResubmission) => new()
         {
             OrganisationId = organisationId, OrganisationName = $"Org {organisationId}", SubmitterId = submitterId, SubmissionPeriodYear = 2024,
-            RegulatorStatus = "Accepted", FileName = fileName, CreatedDateTime = new DateTime(2024, 1, day), OrganisationSize = size
+            RegulatorStatus = isResubmission ? "Accepted" : "Granted", IsResubmission = isResubmission,
+            FileName = fileName, CreatedDateTime = new DateTime(2024, 1, day), OrganisationSize = size
         };
 
-        var nowSmall = new[] { Registration(1, "org1-old", 1, "L"), Registration(1, "org1-new", 2, "S") };
-        var nowLarge = new[] { Registration(2, "org2-old", 1, "S"), Registration(2, "org2-new", 2, "L") };
+        var nowSmall = new[] { Registration(1, "org1-old", 1, "L", isResubmission: false), Registration(1, "org1-new", 2, "S", isResubmission: true) };
+        var nowLarge = new[] { Registration(2, "org2-old", 1, "S", isResubmission: false), Registration(2, "org2-new", 2, "L", isResubmission: true) };
 
         IReadOnlyList<PayCalOrganisation>? determined = null;
         var mockDeterminer = new Mock<IProducerObligationDeterminer>();
@@ -505,7 +485,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             HasH1 = true,
             HasH2 = true
@@ -519,9 +499,9 @@ public class ProducerDataServiceTests
         IReadOnlyList<PayCalPom>? eligibilityInput = null;
         var mockEligibilityFilter = new Mock<IPomEligibilityFilter>();
         mockEligibilityFilter
-            .Setup(f => f.Filter(It.IsAny<IReadOnlyList<PayCalPom>>(), It.IsAny<IReadOnlyCollection<int>>()))
-            .Callback((IReadOnlyList<PayCalPom> p, IReadOnlyCollection<int> _) => eligibilityInput = p)
-            .Returns((IReadOnlyList<PayCalPom> p, IReadOnlyCollection<int> _) => p);
+            .Setup(f => f.Filter(It.IsAny<IReadOnlyList<PayCalPom>>()))
+            .Callback((IReadOnlyList<PayCalPom> poms) => eligibilityInput = poms)
+            .Returns((IReadOnlyList<PayCalPom> poms) => poms);
 
         var service = CreateService(orgs: [org], poms: [LineItem("L", 1000), LineItem("S", 500), LineItem(null, 250)], eligibilityFilter: mockEligibilityFilter.Object);
 
@@ -538,7 +518,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             HasH1 = true,
             HasH2 = true
@@ -568,7 +548,7 @@ public class ProducerDataServiceTests
         var submitterId = Guid.NewGuid().ToString();
         var org = new FlaggedOrganisation
         {
-            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Accepted", OrganisationSize = "L" },
+            Org = new PayCalOrganisation { OrganisationId = 1, OrganisationName = "Org Co", SubmitterId = submitterId, SubmissionPeriodYear = 2024, RegulatorStatus = "Granted", OrganisationSize = "L" },
             ObligationStatus = "O",
             // The real flags calculator reads every winning POM row whatever its size, so both are set.
             HasH1 = true,
@@ -637,6 +617,201 @@ public class ProducerDataServiceTests
         refresher.Verify(r => r.RefreshAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    // "Missing Registration Data" when a producer has POM but no usable registration. These use the
+    // real PomEligibilityFilter, AcceptedFileSelector and ProducerObligationDeterminer, so a POM is
+    // only dropped before error detection for the reasons the real pipeline drops it.
+
+    private const int RelativeYear = 2025;
+    private const string SubmitterA = "00000000-0000-0000-0000-00000000000a";
+    private const string SubmitterB = "00000000-0000-0000-0000-00000000000b";
+    private const string MissingRegistration = "Missing Registration Data";
+
+    private static FlaggedOrganisation Registration(
+        int organisationId,
+        string regulatorStatus,
+        string submitterId = SubmitterA,
+        string? subsidiaryId = null,
+        string fileName = "reg-file",
+        DateTime? created = null,
+        bool isResubmission = false) => new()
+    {
+        Org = new PayCalOrganisation
+        {
+            OrganisationId = organisationId,
+            SubsidiaryId = subsidiaryId,
+            OrganisationName = $"Org {organisationId}",
+            SubmitterId = submitterId,
+            SubmissionPeriodYear = RelativeYear,
+            RegulatorStatus = regulatorStatus,
+            OrganisationSize = "L",
+            FileName = fileName,
+            CreatedDateTime = created ?? new DateTime(RelativeYear, 2, 1),
+            IsResubmission = isResubmission
+        },
+        // Ignored by the real determiner; only HasH1/HasH2 are read (by the flags calculator mock).
+        ObligationStatus = string.Empty,
+        HasH1 = true,
+        HasH2 = true
+    };
+
+    private static PayCalPom AcceptedPom(
+        int organisationId,
+        string half,
+        string submitterId = SubmitterA,
+        string? subsidiaryId = null,
+        string size = "L",
+        string packagingType = "HH") => new()
+    {
+        OrganisationId = organisationId,
+        SubsidiaryId = subsidiaryId,
+        SubmitterId = submitterId,
+        SubmissionPeriod = half == "H1" ? "2024-P1" : "2024-P4",
+        RegulatorStatus = "Accepted",
+        OrganisationSize = size,
+        PackagingType = packagingType,
+        PackagingMaterial = "PL",
+        PackagingMaterialWeight = 1000,
+        FileName = $"pom-{organisationId}-{submitterId}-{half}",
+        CreatedDateTime = new DateTime(2024, 8, 1)
+    };
+
+    private static PayCalPom[] AcceptedH1AndH2(int organisationId, string submitterId = SubmitterA, string? subsidiaryId = null) =>
+        [AcceptedPom(organisationId, "H1", submitterId, subsidiaryId), AcceptedPom(organisationId, "H2", submitterId, subsidiaryId)];
+
+    private static ProducerDataService CreateRealPipelineService(IReadOnlyList<FlaggedOrganisation> registrations, IReadOnlyList<PayCalPom> poms) =>
+        CreateService(orgs: registrations, poms: poms, determiner: new ProducerObligationDeterminer(), eligibilityFilter: new PomEligibilityFilter());
+
+    private static void ShouldBeMissingRegistrationOnly(ProducerRecord record)
+    {
+        record.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe(MissingRegistration);
+        record.ReportedMaterials.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    public async Task GetProducerData_NeverRegistered_RaisesMissingRegistrationForEachOrganisationAndSubsidiary()
+    {
+        var poms = AcceptedH1AndH2(99).Concat(AcceptedH1AndH2(99, subsidiaryId: "SUB-1")).ToList();
+        var service = CreateRealPipelineService([], poms);
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        result.Select(r => (r.OrganisationId, r.SubsidiaryId)).ShouldBe([(99, (string?)null), (99, "SUB-1")], ignoreOrder: true);
+        foreach (var record in result)
+            ShouldBeMissingRegistrationOnly(record);
+    }
+
+    [TestMethod]
+    public async Task GetProducerData_JoinedSchemeMidYearWithPendingSchemeResubmission_RaisesMissingRegistration()
+    {
+        // The scheme's Granted original covers org 1 only; its Pending resubmission adds org 2.
+        // A Pending resubmission is never selected, so org 2 has no usable registration.
+        var schemeGranted = Registration(1, "Granted", fileName: "scheme-v1", created: new DateTime(RelativeYear, 1, 10));
+        var schemeResubmissionOrg1 = Registration(1, "Pending", fileName: "scheme-v2", created: new DateTime(RelativeYear, 6, 1), isResubmission: true);
+        var schemeResubmissionOrg2 = Registration(2, "Pending", fileName: "scheme-v2", created: new DateTime(RelativeYear, 6, 1), isResubmission: true);
+
+        var service = CreateRealPipelineService(
+            [schemeGranted, schemeResubmissionOrg1, schemeResubmissionOrg2],
+            [.. AcceptedH1AndH2(1), .. AcceptedH1AndH2(2)]);
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        ShouldBeMissingRegistrationOnly(result.Single(r => r.OrganisationId == 2));
+        var billed = result.Single(r => r.OrganisationId == 1);
+        billed.Errors.ShouldBeEmpty();
+        billed.ReportedMaterials.Sum(m => m.TotalWeight).ShouldBe(2000);
+    }
+
+    [TestMethod]
+    [DataRow("Queried", false)]
+    [DataRow("Refused", false)]
+    [DataRow("Pending", false)] // an on-time Pending original
+    [DataRow("Rejected", true)]
+    [DataRow("Pending", true)]
+    public async Task GetProducerData_RegistrationNotApproved_RaisesMissingRegistration(string regulatorStatus, bool isResubmission)
+    {
+        var registration = Registration(1, regulatorStatus, created: new DateTime(RelativeYear, 6, 1), isResubmission: isResubmission);
+        var service = CreateRealPipelineService([registration], AcceptedH1AndH2(1));
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        ShouldBeMissingRegistrationOnly(result.ShouldHaveSingleItem());
+    }
+
+    [TestMethod]
+    public async Task GetProducerData_OnlyRegistrationCancelled_RaisesNotObligatedWithPom_NotMissingRegistration()
+    {
+        // HasPom is true, so ErrorReportService keeps "Not Obligated" whether or not the producer was
+        // invoiced earlier in the financial year.
+        var service = CreateRealPipelineService([Registration(1, "Cancelled")], AcceptedH1AndH2(1));
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        var record = result.ShouldHaveSingleItem();
+        var error = record.Errors.ShouldHaveSingleItem();
+        error.ErrorCode.ShouldBe("Not Obligated");
+        error.HasPom.ShouldBeTrue();
+        record.ReportedMaterials.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("H1", null)]
+    [DataRow("H2", null)]
+    [DataRow("H1", "H2")] // H1 from submitter A, H2 from submitter B
+    public async Task GetProducerData_IncompletePomYearWithNoRegistration_RaisesNothing(string halfFromA, string? halfFromB)
+    {
+        // The H1+H2 check drops these before error detection, so no registration error is raised.
+        List<PayCalPom> poms = [AcceptedPom(1, halfFromA, SubmitterA)];
+        if (halfFromB is not null)
+            poms.Add(AcceptedPom(1, halfFromB, SubmitterB));
+
+        var service = CreateRealPipelineService([], poms);
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        result.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("S", "HH")] // Small
+    [DataRow("L", "NDC")] // a packaging type the calculator doesn't charge
+    public async Task GetProducerData_PomNotCalculatedWithNoRegistration_RaisesNothing(string size, string packagingType)
+    {
+        var poms = new[] { AcceptedPom(1, "H1", size: size, packagingType: packagingType), AcceptedPom(1, "H2", size: size, packagingType: packagingType) };
+        var service = CreateRealPipelineService([], poms);
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        result.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    public async Task GetProducerData_RegisteredThroughDifferentSubmitter_StillRaisesMissingRegistration()
+    {
+        // Registered by submitter A, POM from submitter B only: the match is on submitter as well as organisation.
+        var service = CreateRealPipelineService([Registration(1, "Granted", SubmitterA)], AcceptedH1AndH2(1, SubmitterB));
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        var record = result.ShouldHaveSingleItem();
+        record.Errors.Select(e => e.ErrorCode).ShouldContain(MissingRegistration);
+        record.ReportedMaterials.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("Granted", "2025-02-01")]
+    [DataRow("Pending", "2026-01-02")] // a late Pending original: created on or after 1 Jan of Y+1
+    public async Task GetProducerData_UsableRegistration_IsBilledWithNoErrors(string regulatorStatus, string createdDate)
+    {
+        var created = DateTime.Parse(createdDate, CultureInfo.InvariantCulture);
+        var service = CreateRealPipelineService([Registration(1, regulatorStatus, created: created)], AcceptedH1AndH2(1));
+
+        var result = await service.GetProducerData(RelativeYear, null, ["PL"]);
+
+        var record = result.ShouldHaveSingleItem();
+        record.Errors.ShouldBeEmpty();
+        record.ReportedMaterials.Sum(m => m.TotalWeight).ShouldBe(2000);
+    }
+
     private static ProducerDataService CreateService(
         IReadOnlyList<FlaggedOrganisation>? orgs = null,
         IReadOnlyList<PayCalPom>? poms = null,
@@ -676,8 +851,8 @@ public class ProducerDataServiceTests
         {
             var mockEligibilityFilter = new Mock<IPomEligibilityFilter>();
             mockEligibilityFilter
-                .Setup(f => f.Filter(It.IsAny<IReadOnlyList<PayCalPom>>(), It.IsAny<IReadOnlyCollection<int>>()))
-                .Returns((IReadOnlyList<PayCalPom> p, IReadOnlyCollection<int> _) => p);
+                .Setup(f => f.Filter(It.IsAny<IReadOnlyList<PayCalPom>>()))
+                .Returns((IReadOnlyList<PayCalPom> poms) => poms);
             eligibilityFilterToUse = mockEligibilityFilter.Object;
         }
 
@@ -690,9 +865,11 @@ public class ProducerDataServiceTests
             .Setup(c => c.ApplyPeriodFlags(It.IsAny<IReadOnlyList<DeterminedOrganisation>>(), It.IsAny<IReadOnlyList<PayCalPom>>()))
             .Returns((IReadOnlyList<DeterminedOrganisation> determined, IReadOnlyList<PayCalPom> _) =>
             {
-                var flagsByKey = flaggedOrgs.ToDictionary(
-                    o => (o.Org.OrganisationId, o.Org.SubsidiaryId, o.Org.SubmitterId),
-                    o => (o.HasH1, o.HasH2));
+                // GroupBy first: a fixture can supply several files (e.g. an original and its
+                // resubmission) for the same org/subsidiary/submitter.
+                var flagsByKey = flaggedOrgs
+                    .GroupBy(o => (o.Org.OrganisationId, o.Org.SubsidiaryId, o.Org.SubmitterId))
+                    .ToDictionary(files => files.Key, files => (files.First().HasH1, files.First().HasH2));
 
                 return determined
                     .Select(d =>
