@@ -309,4 +309,7 @@
   <data name="BillingFileAlreadyShared" xml:space="preserve">
     <value>Billing file has already been shared.</value>
   </data>
+  <data name="BillingRunAlreadyUnderway" xml:space="preserve">
+    <value>A billing file is already being generated for this run.</value>
+  </data>
 </root>

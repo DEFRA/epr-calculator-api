@@ -56,6 +56,36 @@ namespace EPR.Calculator.API.BackgroundService.Exporter.CsvExporter
             Value = Path.ChangeExtension(name, JsonFileExtension);
         }
 
+        private CalcResultsAndBillingFileName(string value)
+        {
+            Value = value;
+        }
+
+        /// <summary>
+        /// Returns this file name if it isn't in <paramref name="existingFileNames"/>, otherwise the first
+        /// free name with a counter appended before the extension, i.e. <c>name_2.csv</c>, <c>name_3.csv</c> etc.
+        /// </summary>
+        /// <param name="existingFileNames">The file names already in use.</param>
+        public CalcResultsAndBillingFileName NextAvailable(IEnumerable<string> existingFileNames)
+        {
+            var existing = existingFileNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (!existing.Contains(Value))
+                return this;
+
+            var extension = Path.GetExtension(Value);
+
+            var counter = 2;
+            while (existing.Contains($"{Stem}_{counter}{extension}"))
+                counter++;
+
+            return new CalcResultsAndBillingFileName($"{Stem}_{counter}{extension}");
+        }
+
+        /// <summary>
+        /// The file name without its extension; every name returned by <see cref="NextAvailable"/> starts with it.
+        /// </summary>
+        public string Stem => Value[..^Path.GetExtension(Value).Length];
+
         /// <inheritdoc/>
         public override string ToString() => Value;
 
