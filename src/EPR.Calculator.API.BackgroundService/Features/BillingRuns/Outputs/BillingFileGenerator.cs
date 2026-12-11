@@ -4,7 +4,9 @@ using EPR.Calculator.API.BackgroundService.Features.BillingRuns.Contexts;
 using EPR.Calculator.API.BackgroundService.Models;
 using EPR.Calculator.API.BackgroundService.Options;
 using EPR.Calculator.API.BackgroundService.Services;
+using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace EPR.Calculator.API.BackgroundService.Features.BillingRuns.Outputs;
@@ -18,6 +20,7 @@ public interface IBillingFileGenerator
 }
 
 public class BillingFileGenerator(
+    ApplicationDBContext dbContext,
     IOptions<BlobStorageUploadOptions> blobStorageUploadOptions,
     IBillingFileExporter exporter,
     IBillingFileJsonWriter jsonWriter,
@@ -46,7 +49,7 @@ public class BillingFileGenerator(
         CalcResult calcResults,
         CancellationToken ct)
     {
-        var csvFilename = new CalcResultsAndBillingFileName(runContext.RunId, runContext.RunName, runContext.ProcessingStartedAt.UtcDateTime, true);
+        var csvFilename = await GetAvailableCsvFilename(runContext, ct);
         var csvContent = await exporter.Export(runContext, calcResults);
 
         var request = new IStorageUploadService.Request
@@ -65,6 +68,23 @@ public class BillingFileGenerator(
             CalculatorRunId = runContext.RunId,
             FileName = csvFilename
         };
+    }
+
+    /// <summary>
+    ///     The billing CSV file name, with a counter appended (_2, _3 etc.) if the run already has a file with that name,
+    ///     so an earlier billing file isn't overwritten.
+    /// </summary>
+    private async Task<string> GetAvailableCsvFilename(BillingRunContext runContext, CancellationToken ct)
+    {
+        var csvFilename = new CalcResultsAndBillingFileName(runContext.RunId, runContext.RunName, runContext.ProcessingStartedAt.UtcDateTime, true);
+
+        var existingFileNames = await dbContext.CalculatorRunCsvFileMetadata
+            .AsNoTracking()
+            .Where(m => m.CalculatorRunId == runContext.RunId && m.FileName.StartsWith(csvFilename.Stem))
+            .Select(m => m.FileName)
+            .ToListAsync(ct);
+
+        return csvFilename.NextAvailable(existingFileNames);
     }
 
     private async Task<CalculatorRunBillingFileMetadata> HandleJsonFile(

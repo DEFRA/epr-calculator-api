@@ -11,9 +11,18 @@ namespace EPR.Calculator.API.Services;
 
 public interface IBillingFileService
 {
+    /// <summary>
+    ///     Claims the run for a billing run, by atomically setting its billing run status to Started if it's eligible.
+    /// </summary>
+    /// <returns>OK if the run was claimed (so a billing run can be queued), otherwise 422 with the reason.</returns>
     Task<BillingFileService.Response> StartGeneratingBillingFileAsync(
         int runId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Marks a claimed (Started) billing run as Errored, e.g. when it couldn't be queued, so it isn't left stuck.
+    /// </summary>
+    Task MarkBillingRunAsErroredAsync(int runId, CancellationToken cancellationToken);
 
     Task<BillingFileService.Response> UpdateProducerBillingInstructionsAsync(
         int runId,
@@ -199,48 +208,44 @@ public class BillingFileService(
         int runId,
         CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
+        var timeout = now - CalculatorRunExtensions.BillingRunTimeout;
+
+        var claimed = await dbContext.CalculatorRuns
+            .Where(run => run.Id == runId
+                          && AcceptableRunStatusForBillingInstructions.Contains(run.Classification)
+                          && !run.IsBillingFileShared
+                          && (run.BillingRunStatus != BillingRunStatus.Started || run.BillingRunStartedAt < timeout))
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Started);
+                s.SetProperty(r => r.BillingRunStartedAt, now);
+            }, cancellationToken);
+
+        if (claimed == 1)
+            return new Response { StatusCode = HttpStatusCode.OK };
+
         var calculatorRun = await dbContext.CalculatorRuns
             .AsNoTracking()
             .SingleOrDefaultAsync(run => run.Id == runId, cancellationToken);
 
-        if (calculatorRun is null)
-        {
-            return new Response
-            {
-                StatusCode = HttpStatusCode.UnprocessableContent,
-                Message = CommonResources.InvalidRunId
-            };
-        }
-
-        if (!ValidateRunForAcceptAllBillingInstructions(calculatorRun))
-        {
-            return new Response
-            {
-                StatusCode = HttpStatusCode.UnprocessableContent,
-                Message = CommonResources.InvalidRunStatusForAcceptAll
-            };
-        }
-
         return new Response
         {
-            StatusCode = HttpStatusCode.OK
+            StatusCode = HttpStatusCode.UnprocessableContent,
+            Message = calculatorRun switch
+            {
+                null => CommonResources.InvalidRunId,
+                _ when calculatorRun.IsBillingRunUnderway(now) => CommonResources.BillingRunAlreadyUnderway,
+                _ => CommonResources.InvalidRunStatusForAcceptAll
+            }
         };
     }
 
-    /// <summary>
-    ///     Validates the run ID for accepting all billing instructions.
-    /// </summary>
-    /// <param name="run">calculation Run</param>
-    /// <returns>bool</returns>
-    private static bool ValidateRunForAcceptAllBillingInstructions(CalculatorRun run)
+    public async Task MarkBillingRunAsErroredAsync(int runId, CancellationToken cancellationToken)
     {
-        // Valid if:
-        // * Run has an Official classification
-        // * Billing file has not already been shared with FSS
-        // * Billing run is not already underway (i.e. not Started, or Started over an hour ago so considered 'stuck')
-        return AcceptableRunStatusForBillingInstructions.Contains(run.Classification)
-               && !run.IsBillingFileShared
-               && !run.IsBillingRunUnderway(DateTimeOffset.UtcNow);
+        await dbContext.CalculatorRuns
+            .Where(run => run.Id == runId && run.BillingRunStatus == BillingRunStatus.Started)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Errored), cancellationToken);
     }
 
     private static int DetermineProducerBillingInstructionsPageSize() => int.TryParse(CommonResources.ProducerBillingInstructionsDefaultPageSize, out var pageSize) ? pageSize : 10;

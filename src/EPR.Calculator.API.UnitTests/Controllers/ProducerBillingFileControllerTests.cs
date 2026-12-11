@@ -88,6 +88,40 @@ public class ProducerBillingFileControllerTests
             Times.Never);
     }
 
+    [TestMethod]
+    public async Task ProducerBillingInstructions_MarksBillingRunAsErrored_WhenQueueingFails()
+    {
+        // Arrange
+        SetupBillingFileService(HttpStatusCode.OK);
+        backgroundTaskQueueMock
+            .Setup(s => s.QueueAsync(It.IsAny<BackgroundServiceMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
+
+        // Act
+        await Should.ThrowAsync<OperationCanceledException>(
+            async () => await controller.ProducerBillingInstructions(RunId, CancellationToken.None));
+
+        // Assert
+        billingFileServiceMock.Verify(
+            s => s.MarkBillingRunAsErroredAsync(RunId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public async Task ProducerBillingInstructions_DoesNotMarkBillingRunAsErrored_WhenQueued()
+    {
+        // Arrange
+        SetupBillingFileService(HttpStatusCode.OK);
+
+        // Act
+        await controller.ProducerBillingInstructions(RunId, CancellationToken.None);
+
+        // Assert
+        billingFileServiceMock.Verify(
+            s => s.MarkBillingRunAsErroredAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private void SetupBillingFileService(HttpStatusCode statusCode, string? message = null)
     {
         billingFileServiceMock

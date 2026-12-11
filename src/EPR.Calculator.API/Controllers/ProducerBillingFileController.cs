@@ -39,7 +39,17 @@ public class ProducerBillingFileController(
                 CalculatorRunId = runId,
                 Username        = User.GetName(),
             };
-            await backgroundTaskQueue.QueueAsync(message, cancellationToken);
+
+            try
+            {
+                await backgroundTaskQueue.QueueAsync(message, cancellationToken);
+            }
+            catch
+            {
+                // The run was claimed (Started) but won't be processed, so don't leave it stuck in Started
+                await billingFileService.MarkBillingRunAsErroredAsync(runId, CancellationToken.None);
+                throw;
+            }
         }
 
         return new ObjectResult(serviceProcessResponseDto.Message)

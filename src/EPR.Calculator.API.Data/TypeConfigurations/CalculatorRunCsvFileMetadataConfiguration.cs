@@ -26,5 +26,8 @@ public class CalculatorRunCsvFileMetadataConfiguration : IEntityTypeConfiguratio
         builder.Property(p => p.CalculatorRunId)
             .HasColumnName("calculator_run_id")
             .IsRequired();
+
+        builder.HasIndex(p => new { p.CalculatorRunId, p.FileName })
+            .IsUnique();
     }
 }
