@@ -173,18 +173,43 @@ namespace EPR.Calculator.API.UnitTests.Services
         }
 
         [TestMethod]
-        public async Task StartGeneratingBillingFile_ReturnsOk_WhenRunIsValid()
+        [DataRow("Initial")]
+        [DataRow("Cancel")] // A billing file of only cancellations still has to reach the FSS
+        public async Task StartGeneratingBillingFile_ReturnsOk_WhenRunIsValid(string acceptedInstruction)
         {
             // Arrange
             var run = CreateRun(1);
             run.BillingRunStatus = BillingRunStatus.None;
-            await SeedAsync(run);
+            await SeedAsync(
+                run,
+                CreateBillingInstruction(producerId: 1, runId: 1, suggestedInstruction: acceptedInstruction, acceptRejectStatus: "Accepted"),
+                CreateBillingInstruction(producerId: 2, runId: 1, suggestedInstruction: "Delta", acceptRejectStatus: "Rejected"));
 
             // Act
             var result = await this.service.StartGeneratingBillingFileAsync(1, CancellationToken.None);
 
             // Assert
             Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        }
+
+        [TestMethod]
+        public async Task StartGeneratingBillingFile_ReturnsUnprocessable_WhenNoInstructionIsAccepted()
+        {
+            // Arrange
+            var run = CreateRun(1);
+            run.BillingRunStatus = BillingRunStatus.None;
+            await SeedAsync(
+                run,
+                CreateBillingInstruction(producerId: 1, runId: 1, suggestedInstruction: "Initial", acceptRejectStatus: "Rejected"),
+                CreateBillingInstruction(producerId: 2, runId: 1, suggestedInstruction: "-"),
+                CreateBillingInstruction(producerId: 3, runId: 2, suggestedInstruction: "Initial", acceptRejectStatus: "Accepted"));
+
+            // Act
+            var result = await this.service.StartGeneratingBillingFileAsync(1, CancellationToken.None);
+
+            // Assert
+            Assert.AreEqual(HttpStatusCode.UnprocessableContent, result.StatusCode);
+            Assert.AreEqual(CommonResources.NoAcceptedBillingInstructions, result.Message);
         }
 
         [TestMethod]
@@ -195,7 +220,7 @@ namespace EPR.Calculator.API.UnitTests.Services
             // Arrange
             var run = CreateRun(1);
             run.BillingRunStatus = billingRunStatus;
-            await SeedAsync(run);
+            await SeedAsync(run, AcceptedInstruction(runId: 1));
 
             // Act
             var result = await this.service.StartGeneratingBillingFileAsync(1, CancellationToken.None);
@@ -211,7 +236,7 @@ namespace EPR.Calculator.API.UnitTests.Services
             var run = CreateRun(1);
             run.BillingRunStatus = BillingRunStatus.Started;
             run.BillingRunStartedAt = DateTime.UtcNow.AddHours(-2);
-            await SeedAsync(run);
+            await SeedAsync(run, AcceptedInstruction(runId: 1));
 
             // Act
             var result = await this.service.StartGeneratingBillingFileAsync(1, CancellationToken.None);
@@ -513,6 +538,9 @@ namespace EPR.Calculator.API.UnitTests.Services
                 RelativeYear = new RelativeYear(2024),
                 Classification = classification,
             };
+
+        private static ProducerResultFileSuggestedBillingInstruction AcceptedInstruction(int runId) =>
+            CreateBillingInstruction(producerId: 1, runId: runId, suggestedInstruction: "Initial", acceptRejectStatus: "Accepted");
 
         private static ProducerResultFileSuggestedBillingInstruction CreateBillingInstruction(
             int producerId,

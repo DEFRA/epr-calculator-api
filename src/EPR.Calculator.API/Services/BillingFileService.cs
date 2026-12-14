@@ -221,11 +221,28 @@ public class BillingFileService(
             };
         }
 
+        // Refused here rather than in the billing run, which would mark the run as Errored.
+        if (!await HasAcceptedInstructionsAsync(runId, cancellationToken))
+        {
+            return new Response
+            {
+                StatusCode = HttpStatusCode.UnprocessableContent,
+                Message = CommonResources.NoAcceptedBillingInstructions
+            };
+        }
+
         return new Response
         {
             StatusCode = HttpStatusCode.OK
         };
     }
+
+    private Task<bool> HasAcceptedInstructionsAsync(int runId, CancellationToken cancellationToken) =>
+        dbContext.ProducerResultFileSuggestedBillingInstruction
+            .AnyAsync(
+                instruction => instruction.CalculatorRunId == runId
+                               && instruction.BillingInstructionAcceptReject == BillingStatus.Accepted.ToString(),
+                cancellationToken);
 
     /// <summary>
     ///     Validates the run ID for accepting all billing instructions.

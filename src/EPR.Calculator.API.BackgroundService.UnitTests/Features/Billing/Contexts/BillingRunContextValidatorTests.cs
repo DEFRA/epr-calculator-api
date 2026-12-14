@@ -119,13 +119,33 @@ public class BillingRunContextValidatorTests : TestsFor<BillingRunContextValidat
         result.ShouldHaveValidationErrorFor(ctx => ctx.Run.BillingRunStatus);
     }
 
-    [DynamicData(nameof(NoAcceptedProducersCases))]
     [TestMethod]
-    public void Should_error_when_no_accepted_producers(ICollection<ProducerResultFileSuggestedBillingInstruction> instructions)
+    public void Should_not_error_when_only_cancel_instructions_are_accepted()
+    {
+        var preValidationContext = CreatePreValidationContext(instructions:
+        [
+            new ProducerResultFileSuggestedBillingInstruction
+            {
+                BillingInstructionAcceptReject = BillingConstants.Action.Accepted,
+                SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+            },
+            new ProducerResultFileSuggestedBillingInstruction
+            {
+                BillingInstructionAcceptReject = BillingConstants.Action.Rejected,
+                SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+            }
+        ]);
+        var result = testSubject.TestValidate(preValidationContext);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [DynamicData(nameof(NoAcceptedInstructionsCases))]
+    [TestMethod]
+    public void Should_error_when_no_accepted_instructions(ICollection<ProducerResultFileSuggestedBillingInstruction> instructions)
     {
         var preValidationContext = CreatePreValidationContext(instructions: instructions);
         var result = testSubject.TestValidate(preValidationContext);
-        result.ShouldHaveValidationErrorFor(ctx => ctx.AcceptedProducerIds);
+        result.ShouldHaveValidationErrorFor(ctx => ctx.HasAcceptedInstructions);
     }
 
     private static BillingRunContextBuilder.PreValidationContext CreatePreValidationContext(
@@ -168,22 +188,11 @@ public class BillingRunContextValidatorTests : TestsFor<BillingRunContextValidat
         return ctx;
     }
 
-    public static IEnumerable<TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>> NoAcceptedProducersCases()
+    public static IEnumerable<TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>> NoAcceptedInstructionsCases()
     {
         yield return new TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>([])
         {
             DisplayName = "No instructions"
-        };
-
-        yield return new TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>([
-            new ProducerResultFileSuggestedBillingInstruction
-            {
-                BillingInstructionAcceptReject = BillingConstants.Action.Accepted,
-                SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
-            }
-        ])
-        {
-            DisplayName = "Only Accepted/Cancel instructions"
         };
 
         yield return new TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>([
@@ -194,6 +203,33 @@ public class BillingRunContextValidatorTests : TestsFor<BillingRunContextValidat
         ])
         {
             DisplayName = "Only Rejected instructions"
+        };
+
+        yield return new TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>([
+            new ProducerResultFileSuggestedBillingInstruction
+            {
+                BillingInstructionAcceptReject = null,
+                SuggestedBillingInstruction = "-"
+            }
+        ])
+        {
+            DisplayName = "Only No action instructions"
+        };
+
+        yield return new TestDataRow<ICollection<ProducerResultFileSuggestedBillingInstruction>>([
+            new ProducerResultFileSuggestedBillingInstruction
+            {
+                BillingInstructionAcceptReject = BillingConstants.Action.Rejected,
+                SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+            },
+            new ProducerResultFileSuggestedBillingInstruction
+            {
+                BillingInstructionAcceptReject = null,
+                SuggestedBillingInstruction = "-"
+            }
+        ])
+        {
+            DisplayName = "Rejected and No action instructions"
         };
     }
 }

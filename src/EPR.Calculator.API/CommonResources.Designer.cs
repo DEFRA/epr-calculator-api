@@ -303,6 +303,15 @@ namespace EPR.Calculator.API {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No billing instructions have been accepted for this run.
+        /// </summary>
+        public static string NoAcceptedBillingInstructions {
+            get {
+                return ResourceManager.GetString("NoAcceptedBillingInstructions", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to No billing file metadata for Run Id {0}.
         /// </summary>
         public static string NoBillingFileMetadataForRunId {
