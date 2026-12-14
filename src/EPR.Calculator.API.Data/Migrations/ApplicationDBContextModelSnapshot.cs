@@ -2014,6 +2014,8 @@ namespace EPR.Calculator.API.Data.Migrations
 
                     b.HasIndex("CalculatorRunId");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CalculatorRunId"), new[] { "SuggestedBillingInstruction", "BillingInstructionAcceptReject", "LastModifiedAcceptReject" });
+
                     b.ToTable("producer_resultfile_suggested_billing_instruction", (string)null);
                 });
 
