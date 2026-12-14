@@ -38,6 +38,7 @@ using EPR.Calculator.API.BackgroundService.Features.BillingRuns.Outputs;
 using EPR.Calculator.API.BackgroundService.Features.CalculatorRuns;
 using EPR.Calculator.API.BackgroundService.Features.CalculatorRuns.Contexts;
 using EPR.Calculator.API.BackgroundService.Features.CalculatorRuns.Outputs;
+using EPR.Calculator.API.BackgroundService.Features.StuckRuns;
 using EPR.Calculator.API.BackgroundService.Models;
 using EPR.Calculator.API.BackgroundService.Options;
 using EPR.Calculator.API.BackgroundService.Services;
@@ -67,6 +68,9 @@ public static class BackgroundServiceConfiguration
             services.AddSingleton<IStorageUploadService, BlobStorageUploadService>();
             services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
             services.AddHostedService<MessageProcessingBackgroundService>();
+
+            // Periodically marks runs that never completed (e.g. due to a crash) as errored
+            services.AddHostedService<StuckRunSweeperBackgroundService>();
 
             // Register CalculatorRunDependencies
             services.AddTransient<ICalculatorRunContextBuilder, CalculatorRunContextBuilder>();
