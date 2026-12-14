@@ -225,6 +225,9 @@
   <data name="NoBillingFileMetadataForRunId" xml:space="preserve">
     <value>No billing file metadata for Run Id {0}</value>
   </data>
+  <data name="NoAcceptedBillingInstructions" xml:space="preserve">
+    <value>No billing instructions have been accepted for this run</value>
+  </data>
   <data name="InvalidForRunId" xml:space="preserve">
     <value>Invalid Run Id {0}</value>
   </data>

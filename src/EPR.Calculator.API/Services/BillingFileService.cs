@@ -212,7 +212,9 @@ public class BillingFileService(
             .Where(run => run.Id == runId
                           && AcceptableRunStatusForBillingInstructions.Contains(run.Classification)
                           && !run.IsBillingFileShared
-                          && run.BillingRunStatus != BillingRunStatus.Started)
+                          && run.BillingRunStatus != BillingRunStatus.Started
+                          // Refused here rather than in the billing run, which would mark the run as Errored.
+                          && run.ProducerResultFileSuggestedBillingInstruction.Any(i => i.BillingInstructionAcceptReject == BillingStatus.Accepted.ToString()))
             .ExecuteUpdateAsync(s =>
             {
                 s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Started);
@@ -233,7 +235,9 @@ public class BillingFileService(
             {
                 null => CommonResources.InvalidRunId,
                 { BillingRunStatus: BillingRunStatus.Started } => CommonResources.BillingRunAlreadyUnderway,
-                _ => CommonResources.InvalidRunStatusForAcceptAll
+                { IsBillingFileShared: true } => CommonResources.InvalidRunStatusForAcceptAll,
+                _ when !AcceptableRunStatusForBillingInstructions.Contains(calculatorRun.Classification) => CommonResources.InvalidRunStatusForAcceptAll,
+                _ => CommonResources.NoAcceptedBillingInstructions
             }
         };
     }

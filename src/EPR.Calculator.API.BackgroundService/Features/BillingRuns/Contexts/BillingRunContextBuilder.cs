@@ -114,5 +114,8 @@ public class BillingRunContextBuilder(
             .Select(p => p.ProducerId)
             .Distinct()
             .ToImmutableHashSet();
+
+        public bool HasAcceptedInstructions => Run.ProducerResultFileSuggestedBillingInstruction
+            .Any(p => p.BillingInstructionAcceptReject == BillingConstants.Action.Accepted);
     }
 }
