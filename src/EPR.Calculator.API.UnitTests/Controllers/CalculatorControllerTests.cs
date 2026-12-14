@@ -5,6 +5,7 @@ using EPR.Calculator.API.Controllers;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Dtos;
+using EPR.Calculator.API.Enums;
 using EPR.Calculator.API.Services;
 using EPR.Calculator.API.Validators;
 using Microsoft.AspNetCore.Http;
@@ -383,7 +384,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 RelativeYear = new RelativeYear(2024),
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "Test user",
-                BillingRunStatus = BillingRunStatus.Started,
+                CalculationRunStatus = CalculationRunStatus.Started,
             };
             DbContext.CalculatorRuns.Add(run);
             DbContext.SaveChanges();
@@ -397,7 +398,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             runDto.ShouldNotBeNull();
             runDto.RunId.ShouldBe(run.Id);
             runDto.RunClassification.ShouldBe(RunClassification.None);
-            runDto.BillingRunStatus.ShouldBe(BillingRunStatus.Started);
+            runDto.RunStatus.ShouldBe(RunStatus.CalculationRunning);
             runDto.UpdatedAt.ShouldBeNull();
             runDto.UpdatedBy.ShouldBeNull();
         }

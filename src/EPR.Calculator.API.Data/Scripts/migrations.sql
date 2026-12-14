@@ -9289,3 +9289,32 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex'
+)
+BEGIN
+    DROP INDEX [IX_producer_resultfile_suggested_billing_instruction_calculator_run_id] ON [producer_resultfile_suggested_billing_instruction];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex'
+)
+BEGIN
+    CREATE INDEX [IX_producer_resultfile_suggested_billing_instruction_calculator_run_id] ON [producer_resultfile_suggested_billing_instruction] ([calculator_run_id]) INCLUDE ([suggested_billing_instruction], [billing_instruction_accept_reject], [last_modified_accept_reject]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex', N'10.0.11');
+END;
+
+COMMIT;
+GO
+
