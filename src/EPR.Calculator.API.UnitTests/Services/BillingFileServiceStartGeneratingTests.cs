@@ -67,24 +67,6 @@ namespace EPR.Calculator.API.UnitTests.Services
         }
 
         [TestMethod]
-        public async Task ReturnsOk_AndClaimsRun_WhenBillingRunIsStuck()
-        {
-            // Arrange - started over an hour ago, e.g. before an unclean shutdown of the processor
-            var stuckSince = DateTime.UtcNow.AddHours(-2);
-            await SeedRunAsync(billingRunStatus: BillingRunStatus.Started, billingRunStartedAt: stuckSince);
-
-            // Act
-            var result = await this.service.StartGeneratingBillingFileAsync(RunId, CancellationToken.None);
-
-            // Assert
-            Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
-
-            var run = await GetRunAsync();
-            Assert.AreEqual(BillingRunStatus.Started, run.BillingRunStatus);
-            Assert.IsTrue(run.BillingRunStartedAt > stuckSince.AddHours(1));
-        }
-
-        [TestMethod]
         public async Task OnlyFirstRequestClaimsRun_WhenRequestedTwice()
         {
             // Arrange
@@ -102,7 +84,8 @@ namespace EPR.Calculator.API.UnitTests.Services
 
         [TestMethod]
         [DataRow(5)]
-        [DataRow(null)] // Without a start time, it can never be considered stuck
+        [DataRow(120)]
+        [DataRow(null)]
         public async Task ReturnsUnprocessable_WhenBillingRunIsUnderway(int? startedMinutesAgo)
         {
             // Arrange

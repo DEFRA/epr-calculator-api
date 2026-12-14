@@ -56,7 +56,7 @@ public class CalculatorRunProcessor(
             // It IS NOT safe to retry in this scenario.
             var type = ex is OperationCanceledException ? "Cancellation" : "Unhandled exception";
             logger.LogError(ex, "Calculation run failed due to {ExceptionType}", type);
-            await finalizer.FinalizeAsErrored(runContext, cancellationToken);
+            await finalizer.FinalizeAsErrored(runContext, CancellationToken.None);
 
             return new BadResult
             {

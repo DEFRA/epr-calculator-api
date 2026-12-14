@@ -208,18 +208,15 @@ public class BillingFileService(
         int runId,
         CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
-        var timeout = now - CalculatorRunExtensions.BillingRunTimeout;
-
         var claimed = await dbContext.CalculatorRuns
             .Where(run => run.Id == runId
                           && AcceptableRunStatusForBillingInstructions.Contains(run.Classification)
                           && !run.IsBillingFileShared
-                          && (run.BillingRunStatus != BillingRunStatus.Started || run.BillingRunStartedAt < timeout))
+                          && run.BillingRunStatus != BillingRunStatus.Started)
             .ExecuteUpdateAsync(s =>
             {
                 s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Started);
-                s.SetProperty(r => r.BillingRunStartedAt, now);
+                s.SetProperty(r => r.BillingRunStartedAt, DateTime.UtcNow);
             }, cancellationToken);
 
         if (claimed == 1)
@@ -235,7 +232,7 @@ public class BillingFileService(
             Message = calculatorRun switch
             {
                 null => CommonResources.InvalidRunId,
-                _ when calculatorRun.IsBillingRunUnderway(now) => CommonResources.BillingRunAlreadyUnderway,
+                { BillingRunStatus: BillingRunStatus.Started } => CommonResources.BillingRunAlreadyUnderway,
                 _ => CommonResources.InvalidRunStatusForAcceptAll
             }
         };

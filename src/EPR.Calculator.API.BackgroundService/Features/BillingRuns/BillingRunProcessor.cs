@@ -57,7 +57,7 @@ public class BillingRunProcessor(
             // It should be safe to retry in this scenario.
             var type = ex is OperationCanceledException ? "Cancellation" : "Unhandled exception";
             logger.LogError(ex, "Billing run failed due to {ExceptionType}", type);
-            await finalizer.FinalizeAsErrored(runContext, cancellationToken);
+            await finalizer.FinalizeAsErrored(runContext, CancellationToken.None);
 
             return new BadResult
             {
