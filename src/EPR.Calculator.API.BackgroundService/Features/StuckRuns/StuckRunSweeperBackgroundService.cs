@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataTypes;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ public class StuckRunSweeperBackgroundService(
 
     private static readonly TimeSpan SweepTimeout = TimeSpan.FromMinutes(1);
 
+    [ExcludeFromCodeCoverage(Justification = "Timer loop only; the sweep itself is tested via SweepAsync")]
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval, timeProvider);
@@ -72,12 +74,9 @@ public class StuckRunSweeperBackgroundService(
             if (count > 0)
                 logger.LogWarning("Marked {Count} stuck {RunKind} run(s) as errored", count, runKind);
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
-            // Shutting down
-        }
-        catch (Exception ex)
-        {
+            // When shutting down, the cancellation is left to propagate, so the host stops as normal
             logger.LogError(ex, "Failed to mark stuck {RunKind} runs as errored", runKind);
         }
     }
