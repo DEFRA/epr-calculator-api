@@ -29,7 +29,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         public void Setup()
         {
             var dbContextOptions = new DbContextOptionsBuilder<ApplicationDBContext>()
-                .UseInMemoryDatabase(databaseName: "PayCal")
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning))
                 .Options;
             context = new ApplicationDBContext(dbContextOptions);
