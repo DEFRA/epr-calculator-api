@@ -5,7 +5,7 @@ using EPR.Calculator.API.Data.DataTypes;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace EPR.Calculator.API.BackgroundService.UnitTests.Features.StuckRuns;
@@ -21,10 +21,13 @@ public class StuckRunSweeperBackgroundServiceTests
 
     private SqliteConnection connection = null!;
     private ApplicationDBContext dbContext = null!;
+    private Mock<ILogger<StuckRunSweeperBackgroundService>> logger = null!;
 
     [TestInitialize]
     public void Init()
     {
+        logger = new Mock<ILogger<StuckRunSweeperBackgroundService>>();
+
         connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
@@ -91,7 +94,7 @@ public class StuckRunSweeperBackgroundServiceTests
     }
 
     [TestMethod]
-    public async Task SweepAsync_MarksBillingRunsStartedOverTimeoutAgo()
+    public async Task SweepAsync_MarksBillingRunsStartedOverTimeoutAgo_AndLogsWarning()
     {
         // Arrange
         await SeedRunAsync(1, BillingRunStatus.Started, Cutoff.AddMinutes(-1));
@@ -104,17 +107,48 @@ public class StuckRunSweeperBackgroundServiceTests
         // Assert
         (await GetStatusAsync(1)).ShouldBe(BillingRunStatus.Errored);
         (await GetStatusAsync(2)).ShouldBe(BillingRunStatus.Started);
+        VerifyLogged(LogLevel.Warning, Times.Once());
     }
 
     [TestMethod]
-    public async Task SweepAsync_DoesNotThrow_WhenSweepFails()
+    public async Task SweepAsync_LogsNothing_WhenNoRunsAreStuck()
     {
-        // Arrange - the database is unavailable
+        // Arrange
+        await SeedRunAsync(1, BillingRunStatus.Started, Cutoff);
         var service = CreateService(now: Cutoff);
-        await dbContext.Database.EnsureDeletedAsync();
+
+        // Act
+        await service.SweepAsync(CancellationToken.None);
+
+        // Assert
+        (await GetStatusAsync(1)).ShouldBe(BillingRunStatus.Started);
+        VerifyLogged(LogLevel.Warning, Times.Never());
+        VerifyLogged(LogLevel.Error, Times.Never());
+    }
+
+    [TestMethod]
+    public async Task SweepAsync_LogsErrorWithoutThrowing_WhenSweepFails()
+    {
+        // Arrange - the sweep's query will fail
+        var service = CreateService(now: Cutoff);
+        await dbContext.Database.ExecuteSqlRawAsync("DROP TABLE calculator_run");
 
         // Act & Assert
         await Should.NotThrowAsync(() => service.SweepAsync(CancellationToken.None));
+        VerifyLogged(LogLevel.Error, Times.Once());
+    }
+
+    [TestMethod]
+    public async Task SweepAsync_Throws_WhenShuttingDown()
+    {
+        // Arrange - the cancellation is left to propagate, so the host stops as normal
+        var service = CreateService(now: Cutoff);
+        using var stopping = new CancellationTokenSource();
+        await stopping.CancelAsync();
+
+        // Act & Assert
+        await Should.ThrowAsync<OperationCanceledException>(() => service.SweepAsync(stopping.Token));
+        VerifyLogged(LogLevel.Error, Times.Never());
     }
 
     private StuckRunSweeperBackgroundService CreateService(DateTime now)
@@ -126,8 +160,16 @@ public class StuckRunSweeperBackgroundServiceTests
         return new StuckRunSweeperBackgroundService(
             services.GetRequiredService<IServiceScopeFactory>(),
             new FakeTimeProvider(new DateTimeOffset(now)),
-            NullLogger<StuckRunSweeperBackgroundService>.Instance);
+            logger.Object);
     }
+
+    private void VerifyLogged(LogLevel level, Times times) =>
+        logger.Verify(l => l.Log(
+            level,
+            It.IsAny<EventId>(),
+            It.IsAny<It.IsAnyType>(),
+            It.IsAny<Exception?>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), times);
 
     private static DateTime? StartedAt(int? minutesFromCutoff) =>
         minutesFromCutoff is { } minutes ? Cutoff.AddMinutes(minutes) : null;
