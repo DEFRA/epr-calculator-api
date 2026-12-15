@@ -384,7 +384,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 RelativeYear = new RelativeYear(2024),
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = "Test user",
-                CalculationRunStatus = CalculationRunStatus.Started,
+                CalculationRunStatus = CalculationRunStatus.Errored,
             };
             DbContext.CalculatorRuns.Add(run);
             DbContext.SaveChanges();
@@ -398,7 +398,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             runDto.ShouldNotBeNull();
             runDto.RunId.ShouldBe(run.Id);
             runDto.RunClassification.ShouldBe(RunClassification.None);
-            runDto.RunStatus.ShouldBe(RunStatus.CalculationRunning);
+            runDto.RunStatus.ShouldBe(RunStatus.CalculationFailed);
             runDto.UpdatedAt.ShouldBeNull();
             runDto.UpdatedBy.ShouldBeNull();
         }

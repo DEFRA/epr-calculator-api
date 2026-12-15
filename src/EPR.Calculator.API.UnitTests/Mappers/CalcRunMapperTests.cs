@@ -1,3 +1,4 @@
+using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Enums;
@@ -7,9 +8,14 @@ using Microsoft.EntityFrameworkCore;
 namespace EPR.Calculator.API.UnitTests.Mappers;
 
 [TestClass]
-public class CalcRunMapperTests : InMemoryApplicationDbContext
+public class CalcRunMapperTests
 {
     private static readonly DateTime DraftCreatedAt = DateTime.UtcNow.AddDays(-1);
+
+    // Not the shared PayCal database: these tests add running runs, which would stop other tests creating runs
+    private readonly ApplicationDBContext DbContext = new(new DbContextOptionsBuilder<ApplicationDBContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString())
+        .Options);
 
     [TestMethod]
     [DataRow(CalculationRunStatus.None, RunStatus.CalculationRunning)]
