@@ -1,4 +1,5 @@
 ﻿using EPR.Calculator.API.Data;
+using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Dtos;
 using EPR.Calculator.API.Extensions;
@@ -44,10 +45,11 @@ public class CalculatorNewController(
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
+        IReadOnlyList<CalculatorRunBillingFileMetadata> removedBillingFiles = [];
         if (run.Classification is RunClassification.Initial or RunClassification.Recalculation
             && request.Classification is RunClassification.None or RunClassification.Test)
         {
-            await billingFileService.ResetBillingAsync(run, cancellationToken);
+            removedBillingFiles = await billingFileService.ResetBillingAsync(run, cancellationToken);
         }
 
         run.Classification = request.Classification;
@@ -57,6 +59,9 @@ public class CalculatorNewController(
         dbContext.CalculatorRuns.Update(run);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // Not cancellable: the reset is committed, so finish removing its files
+        await billingFileService.DeleteBillingFilesAsync(removedBillingFiles, CancellationToken.None);
 
         return StatusCode(201);
     }
