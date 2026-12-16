@@ -42,12 +42,21 @@ public class CalculatorNewController(
         if (validationResult.IsInvalid)
             return new ObjectResult(validationResult.Errors) { StatusCode = StatusCodes.Status422UnprocessableEntity };
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        if (run.Classification is RunClassification.Initial or RunClassification.Recalculation
+            && request.Classification is RunClassification.None or RunClassification.Test)
+        {
+            await billingFileService.ResetBillingAsync(run, cancellationToken);
+        }
+
         run.Classification = request.Classification;
         run.UpdatedAt = DateTime.UtcNow;
         run.UpdatedBy = User.GetName();
 
         dbContext.CalculatorRuns.Update(run);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return StatusCode(201);
     }
