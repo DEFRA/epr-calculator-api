@@ -17,9 +17,10 @@ public class BillingRunContextValidator : AbstractValidator<BillingRunContextBui
         RuleFor(ctx => ctx.StartedAt)
             .NotEqual(DateTimeOffset.MinValue);
 
-        RuleFor(ctx => ctx.AcceptedProducerIds)
-            .NotEmpty()
-            .WithMessage("No producers have been accepted for this billing run");
+        // Accepted Cancels count: a billing file with only cancellations still has to reach the FSS.
+        RuleFor(ctx => ctx.HasAcceptedInstructions)
+            .Equal(true)
+            .WithMessage("No billing instructions have been accepted for this billing run");
 
         RuleFor(ctx => ctx.Run)
             .SetValidator(ctx => new RunValidator(ctx.StartedAt));

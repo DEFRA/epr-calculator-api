@@ -42,6 +42,45 @@ namespace EPR.Calculator.API.UnitTests.Validators
         }
 
         [TestMethod]
+        [DataRow("accepted")]
+        [DataRow("ACCEPTED")]
+        [DataRow("rejected")]
+        [DataRow(" Accepted ")]
+        [DataRow("Accepted ")]
+        [DataRow("0")]
+        [DataRow("1")]
+        [DataRow("99")]
+        [DataRow("Accepted, Rejected")]
+        [DataRow("Pending")]
+        public void Should_Have_Error_When_Status_Is_Not_An_Exact_Stored_Value(string status)
+        {
+            var model = new ProduceBillingInstuctionRequestDto { OrganisationIds = [1], Status = status, ReasonForRejection = "Reason" };
+            var result = validator.Validate(model);
+
+            Assert.IsFalse(result.IsValid);
+            Assert.AreEqual(1, result.Errors.Count);
+            Assert.AreEqual("Invalid status value.", result.Errors[0].ErrorMessage);
+        }
+
+        [TestMethod]
+        public void Should_Be_Valid_When_Status_Is_Accepted()
+        {
+            var model = new ProduceBillingInstuctionRequestDto { OrganisationIds = [1], Status = "Accepted" };
+            var result = validator.Validate(model);
+
+            Assert.IsTrue(result.IsValid);
+        }
+
+        [TestMethod]
+        public void Should_Be_Valid_When_Status_Is_Rejected_With_Reason()
+        {
+            var model = new ProduceBillingInstuctionRequestDto { OrganisationIds = [1], Status = "Rejected", ReasonForRejection = "Reason" };
+            var result = validator.Validate(model);
+
+            Assert.IsTrue(result.IsValid);
+        }
+
+        [TestMethod]
         public void Should_Have_Error_When_ReasonForRejection_Is_Missing_For_Rejected_Status()
         {
             var model = new ProduceBillingInstuctionRequestDto

@@ -2,6 +2,7 @@ using System.Text.Json;
 using EPR.Calculator.API.BackgroundService.Exporter.JsonExporter;
 using EPR.Calculator.API.BackgroundService.Services;
 using EPR.Calculator.API.BackgroundService.UnitTests.TestHelpers.TestData;
+using EPR.Calculator.API.Data.DataModels;
 using Json.Schema;
 
 namespace EPR.Calculator.API.BackgroundService.UnitTests.Exporter.JsonExporter
@@ -38,6 +39,49 @@ namespace EPR.Calculator.API.BackgroundService.UnitTests.Exporter.JsonExporter
 
             result.IsValid.ShouldBeTrue(FormatErrors(result));
         }
+
+        [TestMethod]
+        public async Task WriteTo_OnlyCancellationsAccepted_ConformsToSchemaWithOnlyTheCancelledProducers()
+        {
+            var schema = JsonSchema.FromText(await File.ReadAllTextAsync("Schemas/2026-billing.schema.json", TestContext.CancellationToken));
+            var calcResult = TestDataHelper.GetCalcResult(applyModulation: true);
+            var cancellationsOnly = calcResult with
+            {
+                ProducerFees = new ProducerFees
+                {
+                    CalculatorRunId = calcResult.ProducerFees.CalculatorRunId,
+                    Details         = [],
+                    Total           = calcResult.ProducerFees.Total
+                },
+                CalcResultCancelledProducers = [CancelledProducer(101), CancelledProducer(102)]
+            };
+
+            var json = await WriteJson(TestDataHelper.BillingRun2026, cancellationsOnly);
+
+            var root = JsonDocument.Parse(json).RootElement;
+            var result = schema.Evaluate(root, new EvaluationOptions { OutputFormat = OutputFormat.List });
+            result.IsValid.ShouldBeTrue(FormatErrors(result));
+            root.GetProperty("calculationResults").GetProperty("producerCalculationResults").GetArrayLength().ShouldBe(0);
+            root.GetProperty("cancelledProducers").GetProperty("cancelledProducerTonnageInvoice")
+                .EnumerateArray()
+                .Select(producer => producer.GetProperty("producerId").GetInt32())
+                .ShouldBe([101, 102]);
+        }
+
+        private static CalcResultCancelledProducer CancelledProducer(int producerId) => new()
+        {
+            ProducerId = producerId,
+            ProducerOrSubsidiaryName = $"Producer {producerId}",
+            TradingName = $"Trading {producerId}",
+            LastTonnage = new LastTonnage { Aluminium = 12.5m },
+            LatestInvoice = new LatestInvoice
+            {
+                CurrentYearInvoicedTotalToDate = 99.99m,
+                RunNumber = "7",
+                RunName = "RunSeven",
+                BillingInstructionId = "BI-1"
+            }
+        };
 
         private static async Task<byte[]> WriteJson(
             BackgroundService.Features.BillingRuns.Contexts.BillingRunContext runContext,

@@ -14,4 +14,10 @@ public record BillingRunContext : RunContext
     ///     The collection of producer IDs that were accepted by the user for billing.
     /// </summary>
     public required ImmutableHashSet<int> AcceptedProducerIds { get; init; }
+
+    /// <summary>
+    ///     The collection of producer IDs whose cancellation was accepted by the user.
+    ///     Only these producers' cancellations are sent in the billing file.
+    /// </summary>
+    public required ImmutableHashSet<int> AcceptedCancelProducerIds { get; init; }
 }

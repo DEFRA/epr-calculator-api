@@ -1,5 +1,5 @@
-﻿using EPR.Calculator.API.Dtos;
-using EPR.Calculator.API.Enums;
+﻿using EPR.Calculator.API.BackgroundService.Features.BillingRuns.Constants;
+using EPR.Calculator.API.Dtos;
 using FluentValidation;
 
 namespace EPR.Calculator.API.Validators
@@ -16,12 +16,14 @@ namespace EPR.Calculator.API.Validators
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithMessage(CommonResources.StatusRequired)
-                .Must(value => Enum.TryParse(typeof(BillingStatus), value, true, out _))
+                // Exact match only: this value is stored as sent and compared case-sensitively elsewhere,
+                // so variants such as "accepted", " Accepted " or "0" must not get through.
+                .Must(value => value is BillingConstants.Action.Accepted or BillingConstants.Action.Rejected)
                 .WithMessage(CommonResources.InvalidStatusValue);
 
             this.RuleFor(x => x.ReasonForRejection)
                 .NotEmpty()
-                .When(x => string.Equals(x.Status, BillingStatus.Rejected.ToString()))
+                .When(x => x.Status == BillingConstants.Action.Rejected)
                 .WithMessage(CommonResources.ReasonForRejectionRequired);
         }
     }

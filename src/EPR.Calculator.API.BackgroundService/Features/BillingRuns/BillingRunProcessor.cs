@@ -35,7 +35,7 @@ public class BillingRunProcessor(
             // For BillingRunContext, it does not cause any external state mutations.
             var calcResult = await resultBuilder.BuildAsync(runContext, cancellationToken);
 
-            // Filter by accepted/rejected producer ids
+            // Keep only the producers whose billing instructions were accepted
             var filteredCalcResult = GetFilteredCalcResult(calcResult, runContext);
 
             // This writes the CSV/JSON files to blob storage.
@@ -82,8 +82,6 @@ public class BillingRunProcessor(
         ImmutableList<T> FilterAccepted<T>(IEnumerable<T> producers, Func<T, int> producerId) =>
             producers.Where(producer => runContext.AcceptedProducerIds.Contains(producerId(producer))).ToImmutableList();
 
-        var rejectedProducerIds = calcResult.CalcResultRejectedProducers.Select(r => r.ProducerId).ToHashSet();
-
         return calcResult with
         {
             CalcResultProjectedProducers = new CalcResultProjectedProducers { H1ProjectedProducers = FilterAccepted(calcResult.CalcResultProjectedProducers.H1ProjectedProducers, p => p.ProducerId), H2ProjectedProducers = FilterAccepted(calcResult.CalcResultProjectedProducers.H2ProjectedProducers, p => p.ProducerId) },
@@ -95,7 +93,7 @@ public class BillingRunProcessor(
                 Details         = FilterAccepted(calcResult.ProducerFees.Details, p => p.FeeDetail.ProducerId),
                 Total           = BillingTotal(calcResult.ProducerFees.Total)
             },
-            CalcResultCancelledProducers = calcResult.CalcResultCancelledProducers.Where(p => !rejectedProducerIds.Contains(p.ProducerId)).ToList()
+            CalcResultCancelledProducers = calcResult.CalcResultCancelledProducers.Where(p => runContext.AcceptedCancelProducerIds.Contains(p.ProducerId)).ToList()
         };
     }
 
