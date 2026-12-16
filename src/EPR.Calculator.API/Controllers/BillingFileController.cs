@@ -1,4 +1,5 @@
 ﻿using EPR.Calculator.API.Data;
+using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,6 +45,7 @@ public class BillingFileController(
         var csvFileMetadata = await context.CalculatorRunCsvFileMetadata
             .Where(x =>
                 x.CalculatorRunId == runId
+                && x.FileType == CsvFileType.Billing
                 && x.FileName == latestBillingFileMetaData.BillingCsvFileName)
             .SingleOrDefaultAsync();
 

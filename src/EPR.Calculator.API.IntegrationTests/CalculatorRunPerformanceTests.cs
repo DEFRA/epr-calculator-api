@@ -343,7 +343,7 @@ public class CalculatorRunPerformanceTests : BaseIntegrationTest
     private static async Task<string> ResultsFileName(ApplicationDBContext db, int runId) =>
         await db.CalculatorRunCsvFileMetadata
             .AsNoTracking()
-            .Where(x => x.CalculatorRunId == runId)
+            .Where(x => x.CalculatorRunId == runId && x.FileType == CsvFileType.Results)
             .Select(x => x.FileName)
             .SingleAsync();
 
