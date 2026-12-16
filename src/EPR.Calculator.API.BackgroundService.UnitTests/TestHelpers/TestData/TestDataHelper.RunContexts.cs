@@ -46,7 +46,8 @@ public static partial class TestDataHelper
         RelativeYear = new RelativeYear(2024),
         User = "TestUser",
         DefaultParameters = DefaultParameters,
-        AcceptedProducerIds = [1, 2, 3]
+        AcceptedProducerIds = [1, 2, 3],
+        AcceptedCancelProducerIds = []
     };
 
     public static BillingRunContext BillingRun2025 => new()
@@ -57,7 +58,8 @@ public static partial class TestDataHelper
         RelativeYear = new RelativeYear(2025),
         User = "TestUser",
         DefaultParameters = DefaultParameters,
-        AcceptedProducerIds = [1, 2, 3]
+        AcceptedProducerIds = [1, 2, 3],
+        AcceptedCancelProducerIds = []
     };
 
     public static BillingRunContext BillingRun2026 => new()
@@ -68,7 +70,8 @@ public static partial class TestDataHelper
         RelativeYear = new RelativeYear(2026),
         User = "TestUser",
         DefaultParameters = DefaultParameters,
-        AcceptedProducerIds = [1, 2, 3]
+        AcceptedProducerIds = [1, 2, 3],
+        AcceptedCancelProducerIds = []
     };
 
     private static DefaultParameters DefaultParameters => new DefaultParameters

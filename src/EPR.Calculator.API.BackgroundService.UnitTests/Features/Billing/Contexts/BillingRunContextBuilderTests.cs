@@ -30,8 +30,34 @@ public class BillingRunContextBuilderTests : TestsFor<BillingRunContextBuilder>
             {
                 new ProducerResultFileSuggestedBillingInstruction
                 {
+                    ProducerId = 1,
                     BillingInstructionAcceptReject = BillingConstants.Action.Accepted,
                     SuggestedBillingInstruction = BillingConstants.Suggestion.Initial
+                },
+                new ProducerResultFileSuggestedBillingInstruction
+                {
+                    ProducerId = 2,
+                    BillingInstructionAcceptReject = BillingConstants.Action.Accepted,
+                    SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+                },
+                new ProducerResultFileSuggestedBillingInstruction
+                {
+                    ProducerId = 3,
+                    BillingInstructionAcceptReject = null,
+                    SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+                },
+                new ProducerResultFileSuggestedBillingInstruction
+                {
+                    ProducerId = 4,
+                    BillingInstructionAcceptReject = BillingConstants.Action.Rejected,
+                    ReasonForRejection = "Reason",
+                    SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
+                },
+                new ProducerResultFileSuggestedBillingInstruction
+                {
+                    ProducerId = 5,
+                    BillingInstructionAcceptReject = BillingConstants.Action.Rejected,
+                    SuggestedBillingInstruction = BillingConstants.Suggestion.Cancel
                 }
             }
         });
@@ -52,6 +78,16 @@ public class BillingRunContextBuilderTests : TestsFor<BillingRunContextBuilder>
         result.RunId.ShouldBe(1);
         result.User.ShouldBe("Test User");
         result.ProcessingStartedAt.ShouldBe(now);
+    }
+
+    [TestMethod]
+    public async Task Should_only_include_accepted_cancellations()
+    {
+        var result = await testSubject.Build(1, "Test User", CancellationToken.None);
+
+        // Pending (3), rejected with a reason (4) and rejected without one (5) are all left out
+        result.AcceptedCancelProducerIds.ShouldBe([2]);
+        result.AcceptedProducerIds.ShouldBe([1]);
     }
 
     [TestMethod]

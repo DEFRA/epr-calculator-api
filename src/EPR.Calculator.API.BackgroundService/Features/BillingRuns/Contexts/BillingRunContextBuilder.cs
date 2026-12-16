@@ -77,6 +77,7 @@ public class BillingRunContextBuilder(
                 RelativeYear = preValidationContext.Run.RelativeYear,
                 User = preValidationContext.User!,
                 AcceptedProducerIds = preValidationContext.AcceptedProducerIds,
+                AcceptedCancelProducerIds = preValidationContext.AcceptedCancelProducerIds,
                 DefaultParameters = await parameterService.GetDefaultParameters(preValidationContext.Run.Id)
             };
         }
@@ -113,6 +114,13 @@ public class BillingRunContextBuilder(
                 && p.SuggestedBillingInstruction != BillingConstants.Suggestion.Cancel)
             .Select(p => p.ProducerId)
             .Distinct()
+            .ToImmutableHashSet();
+
+        public ImmutableHashSet<int> AcceptedCancelProducerIds => Run.ProducerResultFileSuggestedBillingInstruction
+            .Where(p =>
+                p.BillingInstructionAcceptReject == BillingConstants.Action.Accepted
+                && p.SuggestedBillingInstruction == BillingConstants.Suggestion.Cancel)
+            .Select(p => p.ProducerId)
             .ToImmutableHashSet();
 
         public bool HasAcceptedInstructions => Run.ProducerResultFileSuggestedBillingInstruction
