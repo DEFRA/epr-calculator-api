@@ -24,6 +24,15 @@ public interface IBillingFileService
     /// </summary>
     Task MarkBillingRunAsErroredAsync(int runId, CancellationToken cancellationToken);
 
+    /// <summary>
+    ///     Resets the run's billing decisions and removes its draft billing file, so its billing starts afresh.
+    ///     The run's own changes are left for the caller to save.
+    /// </summary>
+    /// <returns>The removed billing files, to delete from storage once the reset is committed.</returns>
+    Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken);
+
+    Task DeleteBillingFilesAsync(IReadOnlyList<CalculatorRunBillingFileMetadata> billingFiles, CancellationToken cancellationToken);
+
     Task<BillingFileService.Response> UpdateProducerBillingInstructionsAsync(
         int runId,
         string userName,
@@ -244,6 +253,44 @@ public class BillingFileService(
             .Where(run => run.Id == runId && run.BillingRunStatus == BillingRunStatus.Started)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Errored), cancellationToken);
     }
+
+    public async Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken)
+    {
+        var billingFiles = await dbContext.CalculatorRunBillingFileMetadata
+            .AsNoTracking()
+            .Where(m => m.CalculatorRunId == run.Id)
+            .ToListAsync(cancellationToken);
+
+        await dbContext.ProducerResultFileSuggestedBillingInstruction
+            .Where(x => x.CalculatorRunId == run.Id)
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(x => x.BillingInstructionAcceptReject, (string?)null);
+                s.SetProperty(x => x.ReasonForRejection, (string?)null);
+                s.SetProperty(x => x.LastModifiedAcceptReject, (DateTime?)null);
+                s.SetProperty(x => x.LastModifiedAcceptRejectBy, (string?)null);
+            }, cancellationToken);
+
+        await dbContext.CalculatorRunCsvFileMetadata
+            .Where(csv => csv.CalculatorRunId == run.Id
+                          && dbContext.CalculatorRunBillingFileMetadata.Any(m => m.CalculatorRunId == run.Id && m.BillingCsvFileName == csv.FileName))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.CalculatorRunBillingFileMetadata
+            .Where(m => m.CalculatorRunId == run.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        run.BillingRunStatus = BillingRunStatus.None;
+        run.BillingRunStartedAt = null;
+
+        return billingFiles;
+    }
+
+    public Task DeleteBillingFilesAsync(IReadOnlyList<CalculatorRunBillingFileMetadata> billingFiles, CancellationToken cancellationToken) =>
+        blobStorage.DeleteBillingFiles(
+            billingFiles.Select(f => f.BillingCsvFileName),
+            billingFiles.Select(f => f.BillingJsonFileName),
+            cancellationToken);
 
     private static int DetermineProducerBillingInstructionsPageSize() => int.TryParse(CommonResources.ProducerBillingInstructionsDefaultPageSize, out var pageSize) ? pageSize : 10;
 

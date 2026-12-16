@@ -19,6 +19,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
     public class PutCalculatorRunStatusNewTest
     {
         private readonly Mock<IRunClassificationValidator> mockValidator;
+        private readonly Mock<IBillingFileService> mockBillingFileService = new();
         private readonly ApplicationDBContext context;
 
         private readonly CalculatorNewController calculatorNewControllerUnderTest;
@@ -37,7 +38,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             this.calculatorNewControllerUnderTest = new CalculatorNewController(
                 this.context,
                 this.mockValidator.Object,
-                Mock.Of<IBillingFileService>(),
+                this.mockBillingFileService.Object,
                 Mock.Of<IInvoiceDetailsService>(),
                 Mock.Of<ILogger<CalculatorNewController>>());
 
@@ -161,6 +162,81 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                     request.Classification,
                     It.IsAny<CancellationToken>()),
                 Times.Once());
+        }
+
+        [TestMethod]
+        [DataRow(RunClassification.Initial, RunClassification.None, true)]
+        [DataRow(RunClassification.Recalculation, RunClassification.None, true)]
+        [DataRow(RunClassification.Initial, RunClassification.Test, true)]
+        [DataRow(RunClassification.Recalculation, RunClassification.Test, true)]
+        [DataRow(RunClassification.Test, RunClassification.None, false)]
+        [DataRow(RunClassification.None, RunClassification.Initial, false)]
+        [DataRow(RunClassification.Initial, RunClassification.Deleted, false)]
+        public async Task PutCalculatorRunStatus_ResetsBilling_OnlyWhenAnOfficialRunBecomesUnclassifiedOrTest(
+            RunClassification from, RunClassification to, bool resets)
+        {
+            // Arrange
+            var run = this.context.CalculatorRuns.Single(r => r.Id == 1);
+            run.Classification = from;
+            this.context.SaveChanges();
+
+            this.mockValidator
+                .Setup(x => x.ValidateAsync(It.IsAny<CalculatorRun>(), It.IsAny<RunClassification>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new GenericValidationResultDto());
+
+            this.calculatorNewControllerUnderTest.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new GenericIdentity("TestUser")) },
+            };
+
+            // Act
+            var result = await this.calculatorNewControllerUnderTest.PutCalculatorRunStatus(
+                new SetRunClassificationRequest { RunId = 1, Classification = to }, CancellationToken.None) as StatusCodeResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(201);
+            this.context.CalculatorRuns.Single(r => r.Id == 1).Classification.ShouldBe(to);
+            this.mockBillingFileService.Verify(
+                x => x.ResetBillingAsync(It.Is<CalculatorRun>(r => r.Id == 1), It.IsAny<CancellationToken>()),
+                resets ? Times.Once() : Times.Never());
+        }
+
+        [TestMethod]
+        public async Task PutCalculatorRunStatus_DeletesTheRemovedBillingFiles_AfterSaving()
+        {
+            // Arrange
+            var run = this.context.CalculatorRuns.Single(r => r.Id == 1);
+            run.Classification = RunClassification.Initial;
+            this.context.SaveChanges();
+
+            this.mockValidator
+                .Setup(x => x.ValidateAsync(It.IsAny<CalculatorRun>(), It.IsAny<RunClassification>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new GenericValidationResultDto());
+
+            List<CalculatorRunBillingFileMetadata> removed =
+            [
+                new() { BillingCsvFileName = "1.csv", BillingJsonFileName = "1.json", BillingFileCreatedDate = DateTime.UtcNow, BillingFileCreatedBy = "Test" },
+            ];
+            this.mockBillingFileService
+                .Setup(x => x.ResetBillingAsync(It.IsAny<CalculatorRun>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(removed);
+            this.mockBillingFileService
+                .Setup(x => x.DeleteBillingFilesAsync(removed, It.IsAny<CancellationToken>()))
+                .Callback(() => this.context.CalculatorRuns.AsNoTracking().Single(r => r.Id == 1).Classification.ShouldBe(RunClassification.None))
+                .Returns(Task.CompletedTask);
+
+            this.calculatorNewControllerUnderTest.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new GenericIdentity("TestUser")) },
+            };
+
+            // Act
+            await this.calculatorNewControllerUnderTest.PutCalculatorRunStatus(
+                new SetRunClassificationRequest { RunId = 1, Classification = RunClassification.None }, CancellationToken.None);
+
+            // Assert
+            this.mockBillingFileService.Verify(x => x.DeleteBillingFilesAsync(removed, It.IsAny<CancellationToken>()), Times.Once());
         }
     }
 }

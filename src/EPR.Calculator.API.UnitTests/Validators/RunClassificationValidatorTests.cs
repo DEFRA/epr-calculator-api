@@ -36,7 +36,6 @@ public class RunClassificationValidatorTests
     }
 
     [TestMethod]
-    [DataRow(RunClassification.None)]
     [DataRow(RunClassification.Unknown)]
     public async Task ValidateAsync_ReturnsInvalid_WhenClassificationIsNotAssignable(RunClassification classification)
     {
@@ -144,6 +143,41 @@ public class RunClassificationValidatorTests
 
         // Assert
         result.IsInvalid.ShouldBeFalse();
+    }
+
+    [TestMethod]
+    [DataRow(RunClassification.None)]
+    [DataRow(RunClassification.Test)]
+    [DataRow(RunClassification.Initial)]
+    [DataRow(RunClassification.Recalculation)]
+    public async Task ValidateAsync_ReturnsValid_WhenChangingToUnclassified(RunClassification classification)
+    {
+        // Arrange
+        var run = CreateRun(1, classification, Year);
+
+        // Act
+        var result = await validator.ValidateAsync(run, RunClassification.None, CancellationToken.None);
+
+        // Assert
+        result.IsInvalid.ShouldBeFalse();
+    }
+
+    [TestMethod]
+    [DataRow(RunClassification.None)]
+    [DataRow(RunClassification.Test)]
+    [DataRow(RunClassification.Deleted)]
+    public async Task ValidateAsync_ReturnsInvalid_WhenBillingFileIsGenerating(RunClassification classification)
+    {
+        // Arrange
+        var run = CreateRun(1, RunClassification.Initial, Year);
+        run.BillingRunStatus = BillingRunStatus.Started;
+
+        // Act
+        var result = await validator.ValidateAsync(run, classification, CancellationToken.None);
+
+        // Assert
+        result.IsInvalid.ShouldBeTrue();
+        result.Errors.ShouldHaveSingleItem().ShouldBe("Cannot reclassify a run while its billing file is generating.");
     }
 
     [TestMethod]
