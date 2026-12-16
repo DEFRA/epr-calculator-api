@@ -201,5 +201,42 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 x => x.ResetBillingAsync(It.Is<CalculatorRun>(r => r.Id == 1), It.IsAny<CancellationToken>()),
                 resets ? Times.Once() : Times.Never());
         }
+
+        [TestMethod]
+        public async Task PutCalculatorRunStatus_DeletesTheRemovedBillingFiles_AfterSaving()
+        {
+            // Arrange
+            var run = this.context.CalculatorRuns.Single(r => r.Id == 1);
+            run.Classification = RunClassification.Initial;
+            this.context.SaveChanges();
+
+            this.mockValidator
+                .Setup(x => x.ValidateAsync(It.IsAny<CalculatorRun>(), It.IsAny<RunClassification>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new GenericValidationResultDto());
+
+            List<CalculatorRunBillingFileMetadata> removed =
+            [
+                new() { BillingCsvFileName = "1.csv", BillingJsonFileName = "1.json", BillingFileCreatedDate = DateTime.UtcNow, BillingFileCreatedBy = "Test" },
+            ];
+            this.mockBillingFileService
+                .Setup(x => x.ResetBillingAsync(It.IsAny<CalculatorRun>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(removed);
+            this.mockBillingFileService
+                .Setup(x => x.DeleteBillingFilesAsync(removed, It.IsAny<CancellationToken>()))
+                .Callback(() => this.context.CalculatorRuns.AsNoTracking().Single(r => r.Id == 1).Classification.ShouldBe(RunClassification.None))
+                .Returns(Task.CompletedTask);
+
+            this.calculatorNewControllerUnderTest.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new GenericIdentity("TestUser")) },
+            };
+
+            // Act
+            await this.calculatorNewControllerUnderTest.PutCalculatorRunStatus(
+                new SetRunClassificationRequest { RunId = 1, Classification = RunClassification.None }, CancellationToken.None);
+
+            // Assert
+            this.mockBillingFileService.Verify(x => x.DeleteBillingFilesAsync(removed, It.IsAny<CancellationToken>()), Times.Once());
+        }
     }
 }

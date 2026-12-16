@@ -26,6 +26,8 @@ public class FakeBlobStorageUploadService : IStorageUploadService, IBlobStorageS
         return File.Exists(path) ? File.ReadAllText(path) : throw new Exception($"Blob not found: {fileName}");
     }
 
+    public bool Exists(string fileName) => File.Exists(PathFor(fileName));
+
     // For callers that just want the uploaded content on disk elsewhere (e.g. the performance
     // test saving its output) - copies the file directly, without materialising it as a string.
     public void CopyTo(string fileName, string destinationPath) => File.Copy(PathFor(fileName), destinationPath, overwrite: true);
@@ -44,6 +46,13 @@ public class FakeBlobStorageUploadService : IStorageUploadService, IBlobStorageS
 
     public Task<bool> MoveBillingJsonToFss(string filename, CancellationToken cancellationToken = default) =>
         Task.FromResult(File.Exists(PathFor(filename)));
+
+    public Task DeleteBillingFiles(IEnumerable<string> csvFilenames, IEnumerable<string> jsonFilenames, CancellationToken cancellationToken = default)
+    {
+        foreach (var filename in csvFilenames.Concat(jsonFilenames))
+            File.Delete(PathFor(filename));
+        return Task.CompletedTask;
+    }
 
     public void Dispose()
     {

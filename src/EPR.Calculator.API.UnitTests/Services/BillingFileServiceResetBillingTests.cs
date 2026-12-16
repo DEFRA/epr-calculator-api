@@ -104,6 +104,16 @@ public class BillingFileServiceResetBillingTests
     }
 
     [TestMethod]
+    public async Task ResetBillingAsync_ReturnsTheRemovedBillingFiles()
+    {
+        // Act
+        var removed = await service.ResetBillingAsync(dbContext.CalculatorRuns.Single(r => r.Id == RunId), CancellationToken.None);
+
+        // Assert
+        removed.ShouldHaveSingleItem().BillingCsvFileName.ShouldBe("1-billing.csv");
+    }
+
+    [TestMethod]
     public async Task ResetBillingAsync_ResetsTheRunsBillingStatus()
     {
         // Arrange
