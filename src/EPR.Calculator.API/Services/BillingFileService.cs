@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using EPR.Calculator.API.BackgroundService.Features.BillingRuns.Constants;
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
@@ -214,7 +215,7 @@ public class BillingFileService(
                           && !run.IsBillingFileShared
                           && run.BillingRunStatus != BillingRunStatus.Started
                           // Refused here rather than in the billing run, which would mark the run as Errored.
-                          && run.ProducerResultFileSuggestedBillingInstruction.Any(i => i.BillingInstructionAcceptReject == BillingStatus.Accepted.ToString()))
+                          && run.ProducerResultFileSuggestedBillingInstruction.Any(i => i.BillingInstructionAcceptReject == BillingConstants.Action.Accepted))
             .ExecuteUpdateAsync(s =>
             {
                 s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Started);
@@ -260,7 +261,7 @@ public class BillingFileService(
     {
         row.BillingInstructionAcceptReject = produceBillingInstuctionRequestDto.Status;
 
-        if (string.Equals(produceBillingInstuctionRequestDto.Status, BillingStatus.Rejected.ToString()))
+        if (produceBillingInstuctionRequestDto.Status == BillingConstants.Action.Rejected)
             row.ReasonForRejection = produceBillingInstuctionRequestDto.ReasonForRejection;
         else
             row.ReasonForRejection = null;
@@ -406,8 +407,8 @@ public class BillingFileService(
     {
         var groupedStatusResult = await groupedStatus.ToListAsync(cancellationToken);
 
-        response.TotalAcceptedRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Accepted.ToString())?.TotalRecords ?? 0;
-        response.TotalRejectedRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Rejected.ToString())?.TotalRecords ?? 0;
+        response.TotalAcceptedRecords = groupedStatusResult.Find(s => s.Status == BillingConstants.Action.Accepted)?.TotalRecords ?? 0;
+        response.TotalRejectedRecords = groupedStatusResult.Find(s => s.Status == BillingConstants.Action.Rejected)?.TotalRecords ?? 0;
         response.TotalPendingRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Pending.ToString())?.TotalRecords ?? 0;
         response.TotalNoStatusRecords = groupedStatusResult.Find(s => s.Status == BillingInstructionAction.Noaction.ToString())?.TotalRecords ?? 0;
     }
