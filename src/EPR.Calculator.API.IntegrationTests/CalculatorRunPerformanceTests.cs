@@ -398,11 +398,11 @@ public class CalculatorRunPerformanceTests : BaseIntegrationTest
             var scenario        = GetOrganisationScenario(i);
             var obligated       = scenario != OrganisationScenario.Standard || i % 100 < ObligatedPercent;
             var subsidiaryCount = GetSubsidiaryCount(i);
-            var subsidiaryIds   = subsidiaryCount == 0
-                ? [null]
-                : Enumerable.Range(1, subsidiaryCount)
-                    .Select(x => (int?)GetSubsidiaryId(i, x))
-                    .ToArray();
+            int?[] subsidiaryIds =
+            [
+                null,
+                ..Enumerable.Range(1, subsidiaryCount).Select(x => (int?)GetSubsidiaryId(i, x))
+            ];
 
             var (obligationStatus, scenarioSubmitterId, errorCode, numDaysObligated, statusCode, joinerDate) = GetOrganisationValues(scenario, submitterId, obligated, relativeYear);
 
@@ -554,8 +554,8 @@ public class CalculatorRunPerformanceTests : BaseIntegrationTest
             ? index % MaxSubsidiaries + 1
             : 0;
 
-    // Invert the subsidiary expansion: an organisation with no subsidiaries is one row,
-    // one with subsidiaries is that many rows (no parent row of its own).
+    // Invert the subsidiary expansion: an organisation with no subsidiaries is one producer row,
+    // one with subsidiaries is that many producer rows (its parent row has no POMs).
     private static int OrganisationsForProducers(int producerRows)
     {
         var rows = 0;
