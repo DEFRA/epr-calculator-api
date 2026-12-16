@@ -9318,3 +9318,68 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    ALTER TABLE [calculator_run_csvfile_metadata] ADD [file_type] varchar(50) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+
+                    EXEC(N'
+                        UPDATE csv
+                        SET file_type = CASE
+                            WHEN csv.filename LIKE ''%[_]Billing File[_]%''
+                              OR EXISTS (
+                                SELECT 1
+                                FROM calculator_run_billing_file_metadata billing
+                                WHERE billing.calculator_run_id = csv.calculator_run_id
+                                  AND billing.billing_csv_filename = csv.filename
+                            ) THEN ''Billing''
+                            ELSE ''Results''
+                        END
+                        FROM calculator_run_csvfile_metadata csv;
+                    ');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    DECLARE @var64 nvarchar(max);
+    SELECT @var64 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[calculator_run_csvfile_metadata]') AND [c].[name] = N'file_type');
+    IF @var64 IS NOT NULL EXEC(N'ALTER TABLE [calculator_run_csvfile_metadata] DROP CONSTRAINT ' + @var64 + ';');
+    ALTER TABLE [calculator_run_csvfile_metadata] ALTER COLUMN [file_type] varchar(50) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_calculator_run_csvfile_metadata_calculator_run_id_results] ON [calculator_run_csvfile_metadata] ([calculator_run_id]) WHERE [file_type] = ''Results''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216115212_AddFileTypeToCsvFileMetadata', N'10.0.11');
+END;
+
+COMMIT;
+GO
+

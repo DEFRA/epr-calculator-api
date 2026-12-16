@@ -100,6 +100,10 @@ public class ApplicationDBContext : DbContext
         configurationBuilder.Properties<RunClassification>()
             .HaveConversion<StringEnumConverter<RunClassification>, EnumComparer<RunClassification>>();
 
+        // Configures global conversion for CsvFileType enum to database string type.
+        configurationBuilder.Properties<CsvFileType>()
+            .HaveConversion<StringEnumConverter<CsvFileType>, EnumComparer<CsvFileType>>();
+
         configurationBuilder.Properties<decimal>().HavePrecision(18, 6);
     }
 }

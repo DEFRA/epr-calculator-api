@@ -322,10 +322,21 @@ namespace EPR.Calculator.API.Data.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("filename");
 
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("file_type");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CalculatorRunId", "FileName")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "CalculatorRunId" }, "IX_calculator_run_csvfile_metadata_calculator_run_id_results")
+                        .IsUnique()
+                        .HasFilter("[file_type] = 'Results'");
 
                     b.ToTable("calculator_run_csvfile_metadata", (string)null);
                 });

@@ -192,7 +192,7 @@ public class CalculatorController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IResult> DownloadResultFile(int runId)
     {
-        var csvFileMetadata = await dbContext.CalculatorRunCsvFileMetadata.SingleOrDefaultAsync(metadata => metadata.CalculatorRunId == runId && metadata.FileName != null && metadata.FileName.Contains("_Results"));
+        var csvFileMetadata = await dbContext.CalculatorRunCsvFileMetadata.SingleOrDefaultAsync(metadata => metadata.CalculatorRunId == runId && metadata.FileType == CsvFileType.Results);
 
         if (csvFileMetadata == null)
             return Results.NotFound(string.Format(CommonResources.NoCSVFileFound, runId));
