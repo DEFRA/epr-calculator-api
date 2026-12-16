@@ -25,6 +25,12 @@ public interface IBillingFileService
     /// </summary>
     Task MarkBillingRunAsErroredAsync(int runId, CancellationToken cancellationToken);
 
+    /// <summary>
+    ///     Resets the run's billing decisions and removes its draft billing file, so its billing starts afresh.
+    ///     The run's own changes are left for the caller to save.
+    /// </summary>
+    Task ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken);
+
     Task<BillingFileService.Response> UpdateProducerBillingInstructionsAsync(
         int runId,
         string userName,
@@ -248,6 +254,31 @@ public class BillingFileService(
         await dbContext.CalculatorRuns
             .Where(run => run.Id == runId && run.BillingRunStatus == BillingRunStatus.Started)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Errored), cancellationToken);
+    }
+
+    public async Task ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken)
+    {
+        await dbContext.ProducerResultFileSuggestedBillingInstruction
+            .Where(x => x.CalculatorRunId == run.Id)
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(x => x.BillingInstructionAcceptReject, (string?)null);
+                s.SetProperty(x => x.ReasonForRejection, (string?)null);
+                s.SetProperty(x => x.LastModifiedAcceptReject, (DateTime?)null);
+                s.SetProperty(x => x.LastModifiedAcceptRejectBy, (string?)null);
+            }, cancellationToken);
+
+        await dbContext.CalculatorRunCsvFileMetadata
+            .Where(csv => csv.CalculatorRunId == run.Id
+                          && dbContext.CalculatorRunBillingFileMetadata.Any(m => m.CalculatorRunId == run.Id && m.BillingCsvFileName == csv.FileName))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.CalculatorRunBillingFileMetadata
+            .Where(m => m.CalculatorRunId == run.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        run.BillingRunStatus = BillingRunStatus.None;
+        run.BillingRunStartedAt = null;
     }
 
     private static int DetermineProducerBillingInstructionsPageSize() => int.TryParse(CommonResources.ProducerBillingInstructionsDefaultPageSize, out var pageSize) ? pageSize : 10;
