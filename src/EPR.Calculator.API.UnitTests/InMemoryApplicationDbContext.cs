@@ -12,13 +12,18 @@ namespace EPR.Calculator.API.UnitTests
     public abstract class InMemoryApplicationDbContext
     {
         /// <summary>
+        /// The name of this test's own in-memory database, for a test that needs a second context onto the same data.
+        /// </summary>
+        protected string DatabaseName { get; } = Guid.NewGuid().ToString();
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="InMemoryApplicationDbContext"/> class.
         /// Sets up an in-memory database and ensures it is created.
         /// </summary>
         protected InMemoryApplicationDbContext()
         {
             var dbContextOptions = new DbContextOptionsBuilder<ApplicationDBContext>()
-                                       .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                                       .UseInMemoryDatabase(databaseName: DatabaseName)
                                        .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning))
                                        .Options;
 
