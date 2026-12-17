@@ -5,19 +5,24 @@ using EPR.Calculator.Api.DataApi.Models;
 namespace EPR.Calculator.API.DataApi.UnitTests.DataSelectionRules;
 
 /// <summary>
-///     Runs every scenario in TestData/data-selection-scenarios.csv through the real data selection
-///     pipeline and checks each Expect row. See <see cref="ScenarioMatrixLoader" /> for the sheet's layout.
+///     Suite 2: what goes into the calculation. Runs every scenario in TestData/calculator-requirements-scenarios.csv
+///     through the whole data selection pipeline and checks what happens to each producer. Each scenario's files are
+///     the ones that count - which files count is <see cref="FileSelectionTests" />' concern - so the sheet has no
+///     columns for dates, resubmissions or approval. See the README for the sheet's layout.
 /// </summary>
 [TestClass]
-public class ScenarioMatrixTests
+public class CalculatorRequirementsTests
 {
-    private static readonly string CsvPath = Path.Combine(AppContext.BaseDirectory, "TestData", "data-selection-scenarios.csv");
+    private static readonly string[] Columns =
+    [
+        "Run year", "Notes",
+        "Row", "Producer", "Subsidiary", "Submitter", "Name", "File", "Status", "Size", "Leaver code", "Joiner date", "Period", "Type",
+        "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files charged", "Times"
+    ];
 
-    private static readonly Lazy<IReadOnlyDictionary<string, ScenarioMatrixLoader.MatrixScenario>> ScenariosByName = new(() =>
-        ScenarioMatrixLoader.Load(CsvPath).ToDictionary(s => s.Name));
+    private static readonly ScenarioSuite<Case> Suite = new("calculator-requirements-scenarios.csv", Columns, Build, c => c.Name);
 
-    // Passes each scenario's name rather than the scenario itself, so Test Explorer can list every row.
-    public static IEnumerable<object[]> Scenarios() => ScenariosByName.Value.Keys.Select(name => new object[] { name });
+    public static IEnumerable<object[]> Scenarios() => Suite.Names();
 
     public static string ScenarioName(MethodInfo _, object[] data) => (string)data[0];
 
@@ -25,8 +30,8 @@ public class ScenarioMatrixTests
     [DynamicData(nameof(Scenarios), DynamicDataDisplayName = nameof(ScenarioName))]
     public async Task Scenario(string name)
     {
-        var scenario = ScenariosByName.Value[name];
-        var results = await scenario.Data.Run(scenario.RunYear, scenario.CutOff);
+        var scenario = Suite[name];
+        var results = await scenario.Data.Run(scenario.RunYear, cutOff: null);
 
         var failures = new List<string>();
         foreach (var expected in scenario.Expectations)
@@ -40,7 +45,7 @@ public class ScenarioMatrixTests
         failures.ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
     }
 
-    private static IEnumerable<string> Check(ScenarioMatrixLoader.Expectation expected, IReadOnlyList<ProducerRecord> results)
+    private static IEnumerable<string> Check(Expectation expected, IReadOnlyList<ProducerRecord> results)
     {
         var matches = results.Where(r => r.OrganisationId == expected.Producer && ParseSubsidiary(r.SubsidiaryId) == expected.Subsidiary).ToList();
 
@@ -64,7 +69,7 @@ public class ScenarioMatrixTests
             yield return failure;
     }
 
-    private static IEnumerable<string> CheckRecord(ScenarioMatrixLoader.Expectation expected, ProducerRecord actual)
+    private static IEnumerable<string> CheckRecord(Expectation expected, ProducerRecord actual)
     {
         switch (expected.Result.ToLowerInvariant())
         {
@@ -142,4 +147,57 @@ public class ScenarioMatrixTests
         r.IsError
             ? $"Error: {string.Join("; ", r.Errors.Select(e => e.ErrorCode))}"
             : $"Included, packaging files [{List(PackagingFiles(r))}]";
+
+    private sealed record Expectation(
+        int LineNumber,
+        int Producer,
+        int? Subsidiary,
+        string Result,
+        IReadOnlyList<string>? Messages,
+        string? RegistrationFile,
+        IReadOnlyList<string>? PackagingFiles,
+        string? ErrorShown,
+        string? Name,
+        int? Times);
+
+    private sealed record Case(string Name, int LineNumber, int RunYear, DataSelectionScenario Data, IReadOnlyList<Expectation> Expectations)
+    {
+        public override string ToString() => Name;
+    }
+
+    private static Case Build(ScenarioSheet.Scenario sheet)
+    {
+        var runYear = sheet.Settings.Int("Run year") ?? 2026;
+        var data = new DataSelectionScenario();
+
+        var expectations = ScenarioSheet.EachRow(sheet.Rows, row =>
+        {
+            // Only files that count are described here, so a status is only needed to say a registration was cancelled.
+            if (row["Status"] is { } status && !(row["Row"] == "Registration" && status == "Cancelled"))
+                throw new FormatException($"Status '{status}' isn't used here: every file in this sheet is one that counts. " +
+                                          "Only a Registration can have a Status, and only Cancelled. Which files count belongs in file-selection-scenarios.csv");
+
+            if (data.TryAddRow(row, runYear))
+                return null;
+
+            if (row["Row"] != "Expect")
+                throw new FormatException($"unknown Row type '{row["Row"]}' (expected Registration, Packaging or Expect)");
+            if (row["File"] is not null)
+                throw new FormatException("File isn't used on an Expect row - put the expected registration file in Registration file used");
+
+            return new Expectation(
+                row.LineNumber,
+                row.Int("Producer") ?? throw new FormatException("Producer is required"),
+                row.Int("Subsidiary"),
+                row.Required("Result", "Expect"),
+                row.List("Error or warning"),
+                row["Registration file used"],
+                row.List("Packaging files charged"),
+                row["Error shown"],
+                row.Blankable("Name"),
+                row.Int("Times"));
+        }).OfType<Expectation>().ToList();
+
+        return new Case(sheet.Name, sheet.LineNumber, runYear, data, expectations);
+    }
 }
