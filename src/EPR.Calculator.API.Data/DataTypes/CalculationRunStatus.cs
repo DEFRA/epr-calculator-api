@@ -29,8 +29,10 @@ public enum CalculationRunStatus
     ///     Indicates that the calculation run has started and should be currently underway.
     /// </summary>
     /// <remarks>
-    ///     If the calculation run was interrupted unexpectedly, the run may become stuck in this state.
-    ///     Change this status to <see cref="Errored" />, then start a new calculation run.
+    ///     If the calculation run was interrupted unexpectedly, the run may become stuck in this state (or in
+    ///     <see cref="None" />, if it never started). Once it was created too long ago, it's marked as
+    ///     <see cref="Errored" /> by the background service's stuck run sweep, after which a new calculation run may be
+    ///     started.
     /// </remarks>
     Started,
 

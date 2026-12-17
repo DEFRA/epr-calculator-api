@@ -4,6 +4,7 @@ using EPR.Calculator.API.BackgroundService.Models;
 using EPR.Calculator.API.BackgroundService.Options;
 using EPR.Calculator.API.BackgroundService.Services;
 using EPR.Calculator.API.Data.DataModels;
+using EPR.Calculator.API.Data.DataTypes;
 using Microsoft.Extensions.Options;
 
 namespace EPR.Calculator.API.BackgroundService.Features.CalculatorRuns.Outputs;
@@ -57,7 +58,8 @@ public class CalculatorFileGenerator(
         {
             BlobUri = csvBlobUri,
             CalculatorRunId = runContext.RunId,
-            FileName = csvFilename
+            FileName = csvFilename,
+            FileType = CsvFileType.Results
         };
     }
 }

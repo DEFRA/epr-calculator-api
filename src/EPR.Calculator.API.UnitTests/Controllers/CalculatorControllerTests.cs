@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Principal;
 using EPR.Calculator.API.BackgroundService;
 using EPR.Calculator.API.Controllers;
+using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Dtos;
@@ -9,6 +10,8 @@ using EPR.Calculator.API.Services;
 using EPR.Calculator.API.Validators;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EPR.Calculator.API.UnitTests.Controllers
 {
@@ -160,6 +163,117 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             result.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
             var message = result.Value?.GetType().GetProperty("Message")?.GetValue(result.Value) as string;
             message.ShouldBe(CommonResources.CalculationAlreadyRunning);
+        }
+
+        [TestMethod]
+        public async Task Create_Returns_BadRequest_When_Name_Already_Exists()
+        {
+            // Arrange
+            var relativeYear = new RelativeYear(2024);
+            AddDefaultParameterSettings(relativeYear);
+            AddLapcapData(relativeYear);
+            AddCompletedRun("Existing run", relativeYear);
+
+            var request = new CreateCalculatorRunDto
+            {
+                CalculatorRunName = "Existing run",
+                RelativeYear = relativeYear,
+            };
+
+            // Act
+            var result = await CalculatorController.Create(request) as ObjectResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+            result.Value.ShouldBe(string.Format(CommonResources.CalculatorRunNameExists, "Existing run"));
+        }
+
+        [TestMethod]
+        [DataRow("Q1x2", "Q1_2")]   // _ would match any one character
+        [DataRow("Q1 2026", "Q1%")] // % would match anything
+        public async Task Create_Returns_Accepted_When_Name_Only_Matches_An_Existing_Name_As_A_Like_Pattern(string existingName, string requestedName)
+        {
+            // Arrange
+            var relativeYear = new RelativeYear(2024);
+            AddDefaultParameterSettings(relativeYear);
+            AddLapcapData(relativeYear);
+            AddCompletedRun(existingName, relativeYear);
+
+            var request = new CreateCalculatorRunDto
+            {
+                CalculatorRunName = requestedName,
+                RelativeYear = relativeYear,
+            };
+
+            // Act
+            var result = await CalculatorController.Create(request) as ObjectResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(StatusCodes.Status202Accepted);
+        }
+
+        [TestMethod]
+        [DataRow("Requested run")] // A double click
+        [DataRow("Another run")]   // Another user
+        public async Task Create_Returns_UnprocessableEntity_And_Queues_Nothing_When_A_Concurrent_Request_Creates_A_Run_First(string concurrentRunName)
+        {
+            // Arrange
+            var relativeYear = new RelativeYear(2024);
+            AddDefaultParameterSettings(relativeYear);
+            AddLapcapData(relativeYear);
+
+            var queue = new Mock<IBackgroundTaskQueue>();
+            var controller = CreateCalculatorControllerWithConcurrentRequest(queue, NewRun(concurrentRunName, relativeYear, CalculationRunStatus.None));
+
+            // Act
+            var result = await controller.Create(new CreateCalculatorRunDto { CalculatorRunName = "Requested run", RelativeYear = relativeYear }) as ObjectResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+            var message = result.Value?.GetType().GetProperty("Message")?.GetValue(result.Value) as string;
+            message.ShouldBe(CommonResources.CalculationAlreadyRunning);
+            queue.Verify(q => q.QueueAsync(It.IsAny<BackgroundServiceMessage>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task Create_Returns_BadRequest_And_Queues_Nothing_When_A_Concurrent_Request_Takes_The_Name()
+        {
+            // Arrange - the concurrent run has already finished, so only the name conflicts
+            var relativeYear = new RelativeYear(2024);
+            AddDefaultParameterSettings(relativeYear);
+            AddLapcapData(relativeYear);
+
+            var queue = new Mock<IBackgroundTaskQueue>();
+            var controller = CreateCalculatorControllerWithConcurrentRequest(queue, NewRun("Requested run", relativeYear, CalculationRunStatus.Completed));
+
+            // Act
+            var result = await controller.Create(new CreateCalculatorRunDto { CalculatorRunName = "Requested run", RelativeYear = relativeYear }) as ObjectResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+            result.Value.ShouldBe(string.Format(CommonResources.CalculatorRunNameExists, "Requested run"));
+            queue.Verify(q => q.QueueAsync(It.IsAny<BackgroundServiceMessage>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task Create_Rethrows_When_Save_Fails_For_Another_Reason()
+        {
+            // Arrange
+            var relativeYear = new RelativeYear(2024);
+            AddDefaultParameterSettings(relativeYear);
+            AddLapcapData(relativeYear);
+
+            var queue = new Mock<IBackgroundTaskQueue>();
+            var controller = CreateCalculatorControllerWithConcurrentRequest(queue, concurrentRun: null);
+
+            // Act & Assert
+            await Should.ThrowAsync<DbUpdateException>(() =>
+                controller.Create(new CreateCalculatorRunDto { CalculatorRunName = "Requested run", RelativeYear = relativeYear }));
+            queue.Verify(q => q.QueueAsync(It.IsAny<BackgroundServiceMessage>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [TestMethod]
@@ -731,6 +845,42 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             };
         }
 
+        /// <summary>
+        ///     A controller whose save of the new run fails as if a concurrent request (e.g. a double click) saved
+        ///     <paramref name="concurrentRun" /> first, after this request's checks passed: the run is added, then the save
+        ///     throws the <see cref="DbUpdateException" /> the database's unique indexes would.
+        /// </summary>
+        private CalculatorController CreateCalculatorControllerWithConcurrentRequest(Mock<IBackgroundTaskQueue> queue, CalculatorRun? concurrentRun)
+        {
+            var options = new DbContextOptionsBuilder<ApplicationDBContext>()
+                .UseInMemoryDatabase(databaseName: "PayCal")
+                .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+                .AddInterceptors(new ConcurrentRequestInterceptor(DbContext, concurrentRun))
+                .Options;
+
+            return new CalculatorController(
+                new ApplicationDBContext(options),
+                Mock.Of<IBlobStorageService>(),
+                queue.Object,
+                Mock.Of<IRunClassificationValidator>(),
+                Mock.Of<ICalcRelativeYearRequestDtoDataValidator>(),
+                Mock.Of<IAvailableClassificationsService>())
+            {
+                ControllerContext = CreateAuthenticatedControllerContext(),
+            };
+        }
+
+        private static CalculatorRun NewRun(string name, RelativeYear relativeYear, CalculationRunStatus calculationRunStatus) => new()
+        {
+            Name = name,
+            RelativeYear = relativeYear,
+            CreatedBy = "Another user",
+            CreatedAt = DateTime.UtcNow,
+            Classification = RunClassification.None,
+            CalculationRunStatus = calculationRunStatus,
+            BillingRunStatus = BillingRunStatus.None,
+        };
+
         private CalculatorRun AddCalculatorRun(RunClassification classification)
         {
             var run = new CalculatorRun
@@ -759,6 +909,21 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             DbContext.SaveChanges();
         }
 
+        private void AddCompletedRun(string name, RelativeYear relativeYear)
+        {
+            DbContext.CalculatorRuns.Add(new CalculatorRun
+            {
+                Name = name,
+                RelativeYear = relativeYear,
+                CreatedBy = "Test user",
+                CreatedAt = DateTime.UtcNow,
+                Classification = RunClassification.Test,
+                CalculationRunStatus = CalculationRunStatus.Completed,
+                BillingRunStatus = BillingRunStatus.None,
+            });
+            DbContext.SaveChanges();
+        }
+
         private void AddLapcapData(RelativeYear relativeYear, DateTime? effectiveTo = null)
         {
             DbContext.LapcapDataMaster.Add(new LapcapDataMaster
@@ -770,6 +935,23 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 EffectiveTo = effectiveTo,
             });
             DbContext.SaveChanges();
+        }
+
+        private sealed class ConcurrentRequestInterceptor(ApplicationDBContext otherRequest, CalculatorRun? concurrentRun) : SaveChangesInterceptor
+        {
+            public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+                DbContextEventData eventData,
+                InterceptionResult<int> result,
+                CancellationToken cancellationToken = default)
+            {
+                if (concurrentRun is not null)
+                {
+                    otherRequest.CalculatorRuns.Add(concurrentRun);
+                    otherRequest.SaveChanges();
+                }
+
+                throw new DbUpdateException("Cannot insert duplicate key row in object 'dbo.calculator_run'.");
+            }
         }
     }
 }

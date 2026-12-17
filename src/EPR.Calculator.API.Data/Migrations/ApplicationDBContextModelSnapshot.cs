@@ -207,6 +207,12 @@ namespace EPR.Calculator.API.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("default_parameter_setting_master_id");
 
+                    b.Property<bool>("IsActiveRun")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active_run")
+                        .HasComputedColumnSql("CAST(CASE WHEN [calculation_run_status] IN ('None', 'Started') THEN 1 ELSE 0 END AS bit)", true);
+
                     b.Property<bool>("IsBillingFileShared")
                         .HasColumnType("bit")
                         .HasColumnName("is_billing_file_shared");
@@ -242,7 +248,16 @@ namespace EPR.Calculator.API.Data.Migrations
 
                     b.HasIndex("DefaultParameterSettingMasterId");
 
+                    b.HasIndex("IsActiveRun")
+                        .IsUnique()
+                        .HasDatabaseName("UX_calculator_run_one_active")
+                        .HasFilter("[calculation_run_status] IN ('None', 'Started')");
+
                     b.HasIndex("LapcapDataMasterId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_calculator_run_name");
 
                     b.HasIndex("RelativeYear");
 
@@ -322,10 +337,21 @@ namespace EPR.Calculator.API.Data.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("filename");
 
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("file_type");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CalculatorRunId", "FileName")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "CalculatorRunId" }, "IX_calculator_run_csvfile_metadata_calculator_run_id_results")
+                        .IsUnique()
+                        .HasFilter("[file_type] = 'Results'");
 
                     b.ToTable("calculator_run_csvfile_metadata", (string)null);
                 });
