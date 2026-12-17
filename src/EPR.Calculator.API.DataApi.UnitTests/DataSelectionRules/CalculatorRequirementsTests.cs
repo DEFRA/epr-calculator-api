@@ -20,7 +20,7 @@ public class CalculatorRequirementsTests
         "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files charged", "Times"
     ];
 
-    private static readonly ScenarioSuite<Case> Suite = new("calculator-requirements-scenarios.csv", Columns, Build, c => c.Name);
+    private static readonly ScenarioSuite<Case> Suite = new("calculator-requirements-scenarios.csv", Columns, sheet => Build(sheet, filesThatCountOnly: true), c => c.Name);
 
     public static IEnumerable<object[]> Scenarios() => Suite.Names();
 
@@ -31,8 +31,13 @@ public class CalculatorRequirementsTests
     public async Task Scenario(string name)
     {
         var scenario = Suite[name];
-        var results = await scenario.Data.Run(scenario.RunYear, cutOff: null);
+        var results = await scenario.Data.Run(scenario.RunYear, scenario.CutOff);
+        Failures(scenario, results).ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
+    }
 
+    /// <summary>Everything about <paramref name="results" /> that doesn't match the scenario's Expect rows.</summary>
+    internal static List<string> Failures(Case scenario, IReadOnlyList<ProducerRecord> results)
+    {
         var failures = new List<string>();
         foreach (var expected in scenario.Expectations)
             failures.AddRange(Check(expected, results).Select(f => $"line {expected.LineNumber}, {Who(expected.Producer, expected.Subsidiary)}: {f}"));
@@ -41,8 +46,7 @@ public class CalculatorRequirementsTests
         failures.AddRange(results
             .Where(r => !described.Contains((r.OrganisationId, ParseSubsidiary(r.SubsidiaryId))))
             .Select(r => $"{Who(r.OrganisationId, ParseSubsidiary(r.SubsidiaryId))} is in the results ({Describe(r)}) but has no Expect row"));
-
-        failures.ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
+        return failures;
     }
 
     private static IEnumerable<string> Check(Expectation expected, IReadOnlyList<ProducerRecord> results)
@@ -148,7 +152,7 @@ public class CalculatorRequirementsTests
             ? $"Error: {string.Join("; ", r.Errors.Select(e => e.ErrorCode))}"
             : $"Included, packaging files [{List(PackagingFiles(r))}]";
 
-    private sealed record Expectation(
+    internal sealed record Expectation(
         int LineNumber,
         int Producer,
         int? Subsidiary,
@@ -160,20 +164,29 @@ public class CalculatorRequirementsTests
         string? Name,
         int? Times);
 
-    private sealed record Case(string Name, int LineNumber, int RunYear, DataSelectionScenario Data, IReadOnlyList<Expectation> Expectations)
+    internal sealed record Case(string Name, int LineNumber, int RunYear, DateTime? CutOff, DataSelectionScenario Data, IReadOnlyList<Expectation> Expectations)
     {
         public override string ToString() => Name;
     }
 
-    private static Case Build(ScenarioSheet.Scenario sheet)
+    /// <summary>
+    ///     Reads a scenario. With <paramref name="filesThatCountOnly" />, every file must be one that counts, so the only
+    ///     Status allowed is a cancelled registration; otherwise (<see cref="EndToEndTests" />) any status is allowed.
+    /// </summary>
+    internal static Case Build(ScenarioSheet.Scenario sheet, bool filesThatCountOnly)
     {
-        var runYear = sheet.Settings.Int("Run year") ?? 2026;
-        var data = new DataSelectionScenario();
+        var settings = sheet.Settings;
+        var runYear = settings.Int("Run year") ?? 2026;
+        var data = new DataSelectionScenario
+        {
+            LateSubmissionsAfterMonth = settings.Int("Late after month") ?? 12,
+            EnableFreeRiders = settings.OnOff("Free riders")
+        };
 
         var expectations = ScenarioSheet.EachRow(sheet.Rows, row =>
         {
             // Only files that count are described here, so a status is only needed to say a registration was cancelled.
-            if (row["Status"] is { } status && !(row["Row"] == "Registration" && status == "Cancelled"))
+            if (filesThatCountOnly && row["Status"] is { } status && !(row["Row"] == "Registration" && status == "Cancelled"))
                 throw new FormatException($"Status '{status}' isn't used here: every file in this sheet is one that counts. " +
                                           "Only a Registration can have a Status, and only Cancelled. Which files count belongs in file-selection-scenarios.csv");
 
@@ -198,6 +211,6 @@ public class CalculatorRequirementsTests
                 row.Int("Times"));
         }).OfType<Expectation>().ToList();
 
-        return new Case(sheet.Name, sheet.LineNumber, runYear, data, expectations);
+        return new Case(sheet.Name, sheet.LineNumber, runYear, settings.Date("Cut-off"), data, expectations);
     }
 }

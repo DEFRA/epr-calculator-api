@@ -64,6 +64,14 @@ public static class ScenarioSheet
         public bool YesNo(string column) =>
             this[column] is { } value && (value.Equals("Yes", StringComparison.OrdinalIgnoreCase) || value.Equals("Y", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary><c>On</c> or <c>Off</c>, with blank meaning Off.</summary>
+        public bool OnOff(string column) => this[column] switch
+        {
+            null or "Off" => false,
+            "On" => true,
+            var other => throw new FormatException($"{column} must be On or Off, not '{other}'")
+        };
+
         /// <summary>A list separated by semicolons, with <c>(none)</c> for an empty list. Null if blank.</summary>
         public IReadOnlyList<string>? List(string column) =>
             this[column] is not { } value ? null

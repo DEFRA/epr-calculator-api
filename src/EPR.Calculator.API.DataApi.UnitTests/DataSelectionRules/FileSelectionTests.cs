@@ -120,12 +120,7 @@ public class FileSelectionTests
         var data = new DataSelectionScenario
         {
             LateSubmissionsAfterMonth = settings.Int("Late after month") ?? 12,
-            EnableFreeRiders = settings["Free riders"] switch
-            {
-                null or "Off" => false,
-                "On" => true,
-                var other => throw new FormatException($"Free riders must be On or Off, not '{other}'")
-            }
+            EnableFreeRiders = settings.OnOff("Free riders")
         };
 
         var expectations = ScenarioSheet.EachRow(sheet.Rows, row =>

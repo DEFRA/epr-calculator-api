@@ -26,6 +26,12 @@ Both suites run the real production code: only the incoming registration and pac
 The first runs the file selection rules on their own. The second runs the whole pipeline, but as every
 file in it is one that counts, file selection keeps them all.
 
+A third, small sheet, [`TestData/end-to-end-scenarios.csv`](../TestData/end-to-end-scenarios.csv), has a
+handful of **end-to-end** scenarios that use both together: from what was submitted, resubmissions and all,
+to what goes into the calculation. They don't test any rule of their own. They show the two halves work
+together: for example, that the files that count are the ones charged, and that a producer with no
+registration that counts gets an error. Keep this sheet small: a new rule belongs in one of the other two.
+
 ## Suite 1: which files count
 
 ### 1. Which registration file counts
@@ -175,6 +181,13 @@ Write `(blank)` for a name that's deliberately empty.
 
 To show which files were used, the test sets each packaging line's material to its file name (just as
 it sets each registration's trading name to its file name).
+
+### end-to-end-scenarios.csv
+
+Any column from either sheet can be used: the settings and submission columns of
+file-selection-scenarios.csv, and the Registration, Packaging and Expect columns of
+calculator-requirements-scenarios.csv. Expect rows are the same as in calculator-requirements-scenarios.csv.
+Scenarios are numbered E.1, E.2 and so on.
 
 ## Checks that apply to every scenario
 
