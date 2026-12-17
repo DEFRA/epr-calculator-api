@@ -28,6 +28,13 @@ public class StuckRunSweeperBackgroundService(
     /// </summary>
     public static readonly TimeSpan BillingRunTimeout = TimeSpan.FromHours(1);
 
+    /// <summary>
+    ///     How long a calculation run can be <see cref="CalculationRunStatus.None" /> (queued) or
+    ///     <see cref="CalculationRunStatus.Started" /> before it's considered stuck. Only one calculation run can be underway
+    ///     at once, so a stuck one stops any other being created until it's swept.
+    /// </summary>
+    public static readonly TimeSpan CalculationRunTimeout = TimeSpan.FromHours(1);
+
     private static readonly TimeSpan SweepTimeout = TimeSpan.FromMinutes(1);
 
     [ExcludeFromCodeCoverage(Justification = "Timer loop only; the sweep itself is tested via SweepAsync")]
@@ -48,8 +55,19 @@ public class StuckRunSweeperBackgroundService(
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
+        await Sweep("calculation", ct => MarkStuckCalculationRunsAsErrored(dbContext, now - CalculationRunTimeout, ct), stoppingToken);
         await Sweep("billing", ct => MarkStuckBillingRunsAsErrored(dbContext, now - BillingRunTimeout, ct), stoppingToken);
     }
+
+    /// <summary>
+    ///     Marks calculation runs still underway (queued as None, or Started) that were created before
+    ///     <paramref name="createdBefore" /> as errored.
+    /// </summary>
+    internal static Task<int> MarkStuckCalculationRunsAsErrored(ApplicationDBContext dbContext, DateTime createdBefore, CancellationToken cancellationToken) =>
+        dbContext.CalculatorRuns
+            .Where(run => (run.CalculationRunStatus == CalculationRunStatus.None || run.CalculationRunStatus == CalculationRunStatus.Started)
+                          && run.CreatedAt < createdBefore)
+            .ExecuteUpdateAsync(s => s.SetProperty(run => run.CalculationRunStatus, CalculationRunStatus.Errored), cancellationToken);
 
     /// <summary>
     ///     Marks billing runs started before <paramref name="startedBefore" /> as errored. This is safe as database changes

@@ -7,6 +7,8 @@ namespace EPR.Calculator.API.Data.TypeConfigurations;
 
 public class CalculatorRunConfiguration : IEntityTypeConfiguration<CalculatorRun>
 {
+    private const string IsActiveRun = "IsActiveRun";
+
     public void Configure(EntityTypeBuilder<CalculatorRun> builder)
     {
         builder.ToTable("calculator_run");
@@ -26,6 +28,17 @@ public class CalculatorRunConfiguration : IEntityTypeConfiguration<CalculatorRun
             .HasMaxLength(50)
             .IsUnicode(false)
             .IsRequired();
+
+        builder.Property<bool>(IsActiveRun)
+            .HasColumnName("is_active_run")
+            .HasComputedColumnSql(
+                "CAST(CASE WHEN [calculation_run_status] IN ('None', 'Started') THEN 1 ELSE 0 END AS bit)",
+                stored: true);
+
+        builder.HasIndex(IsActiveRun)
+            .IsUnique()
+            .HasFilter("[calculation_run_status] IN ('None', 'Started')")
+            .HasDatabaseName("UX_calculator_run_one_active");
 
         builder.Property(p => p.BillingRunStatus)
             .HasColumnName("billing_run_status")
@@ -52,6 +65,11 @@ public class CalculatorRunConfiguration : IEntityTypeConfiguration<CalculatorRun
             .HasColumnName("name")
             .HasMaxLength(250)
             .IsRequired();
+
+        // Case-insensitive, as the database's collation is
+        builder.HasIndex(p => p.Name)
+            .IsUnique()
+            .HasDatabaseName("UX_calculator_run_name");
 
         builder.Property(p => p.RelativeYear)
             .HasColumnName("relative_year")

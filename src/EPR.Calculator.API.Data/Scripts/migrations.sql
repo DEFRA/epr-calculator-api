@@ -9354,3 +9354,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [calculator_run] ADD [is_active_run] AS CAST(CASE WHEN [calculation_run_status] IN (''None'', ''Started'') THEN 1 ELSE 0 END AS bit) PERSISTED');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_calculator_run_name] ON [calculator_run] ([name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_calculator_run_one_active] ON [calculator_run] ([is_active_run]) WHERE [calculation_run_status] IN (''None'', ''Started'')');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216145819_AddCalculatorRunConcurrencyConstraints', N'10.0.11');
+END;
+
+COMMIT;
+GO
+

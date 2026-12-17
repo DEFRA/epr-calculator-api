@@ -94,6 +94,70 @@ public class StuckRunSweeperBackgroundServiceTests
     }
 
     [TestMethod]
+    [DataRow(CalculationRunStatus.None)]    // Queued, but never started (e.g. its message was lost)
+    [DataRow(CalculationRunStatus.Started)] // Interrupted part way through
+    public async Task MarkStuckCalculationRunsAsErrored_MarksRunUnderway_WhenCreatedBeforeCutoff(CalculationRunStatus calculationRunStatus)
+    {
+        // Arrange
+        await SeedCalculationRunAsync(1, calculationRunStatus, createdAt: Cutoff.AddMinutes(-1));
+
+        // Act
+        var count = await StuckRunSweeperBackgroundService.MarkStuckCalculationRunsAsErrored(dbContext, Cutoff, CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(1);
+        (await GetCalculationStatusAsync(1)).ShouldBe(CalculationRunStatus.Errored);
+    }
+
+    [TestMethod]
+    [DataRow(CalculationRunStatus.None)]
+    [DataRow(CalculationRunStatus.Started)]
+    public async Task MarkStuckCalculationRunsAsErrored_LeavesRunUnderway_WhenCreatedSinceCutoff(CalculationRunStatus calculationRunStatus)
+    {
+        // Arrange
+        await SeedCalculationRunAsync(1, calculationRunStatus, createdAt: Cutoff);
+
+        // Act
+        var count = await StuckRunSweeperBackgroundService.MarkStuckCalculationRunsAsErrored(dbContext, Cutoff, CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        (await GetCalculationStatusAsync(1)).ShouldBe(calculationRunStatus);
+    }
+
+    [TestMethod]
+    [DataRow(CalculationRunStatus.Unknown)]
+    [DataRow(CalculationRunStatus.Completed)]
+    [DataRow(CalculationRunStatus.Errored)]
+    public async Task MarkStuckCalculationRunsAsErrored_LeavesRunNotUnderway(CalculationRunStatus calculationRunStatus)
+    {
+        // Arrange
+        await SeedCalculationRunAsync(1, calculationRunStatus, createdAt: Cutoff.AddHours(-2));
+
+        // Act
+        var count = await StuckRunSweeperBackgroundService.MarkStuckCalculationRunsAsErrored(dbContext, Cutoff, CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        (await GetCalculationStatusAsync(1)).ShouldBe(calculationRunStatus);
+    }
+
+    [TestMethod]
+    public async Task SweepAsync_MarksCalculationRunsUnderwayOverTimeoutAgo()
+    {
+        // Arrange
+        await SeedCalculationRunAsync(1, CalculationRunStatus.Started, createdAt: Cutoff.AddMinutes(-1));
+        var service = CreateService(now: Cutoff + StuckRunSweeperBackgroundService.CalculationRunTimeout);
+
+        // Act
+        await service.SweepAsync(CancellationToken.None);
+
+        // Assert
+        (await GetCalculationStatusAsync(1)).ShouldBe(CalculationRunStatus.Errored);
+        VerifyLogged(LogLevel.Warning, Times.Once());
+    }
+
+    [TestMethod]
     public async Task SweepAsync_MarksBillingRunsStartedOverTimeoutAgo_AndLogsWarning()
     {
         // Arrange
@@ -129,13 +193,13 @@ public class StuckRunSweeperBackgroundServiceTests
     [TestMethod]
     public async Task SweepAsync_LogsErrorWithoutThrowing_WhenSweepFails()
     {
-        // Arrange - the sweep's query will fail
+        // Arrange - both sweeps' queries will fail
         var service = CreateService(now: Cutoff);
         await dbContext.Database.ExecuteSqlRawAsync("DROP TABLE calculator_run");
 
-        // Act & Assert
+        // Act & Assert - one failing sweep doesn't stop the next
         await Should.NotThrowAsync(() => service.SweepAsync(CancellationToken.None));
-        VerifyLogged(LogLevel.Error, Times.Once());
+        VerifyLogged(LogLevel.Error, Times.Exactly(2));
     }
 
     [TestMethod]
@@ -189,6 +253,24 @@ public class StuckRunSweeperBackgroundServiceTests
         await dbContext.SaveChangesAsync();
         dbContext.ChangeTracker.Clear();
     }
+
+    private async Task SeedCalculationRunAsync(int id, CalculationRunStatus calculationRunStatus, DateTime createdAt)
+    {
+        dbContext.CalculatorRuns.Add(new CalculatorRun
+        {
+            Id = id,
+            Name = $"Run {id}",
+            RelativeYear = new RelativeYear(2024),
+            CalculationRunStatus = calculationRunStatus,
+            CreatedAt = createdAt,
+        });
+
+        await dbContext.SaveChangesAsync();
+        dbContext.ChangeTracker.Clear();
+    }
+
+    private Task<CalculationRunStatus> GetCalculationStatusAsync(int id) =>
+        dbContext.CalculatorRuns.AsNoTracking().Where(r => r.Id == id).Select(r => r.CalculationRunStatus).SingleAsync();
 
     private Task<BillingRunStatus> GetStatusAsync(int id) =>
         dbContext.CalculatorRuns.AsNoTracking().Where(r => r.Id == id).Select(r => r.BillingRunStatus).SingleAsync();
