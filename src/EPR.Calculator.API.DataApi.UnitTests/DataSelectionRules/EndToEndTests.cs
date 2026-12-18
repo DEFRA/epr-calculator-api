@@ -17,7 +17,7 @@ public class EndToEndTests
         "Run year", "Cut-off", "Late after month", "Free riders", "Notes",
         "Row", "Producer", "Subsidiary", "Submitter", "Name", "File", "Resubmission", "Status", "Created", "Size", "Leaver code", "Joiner date",
         "Period", "Type",
-        "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files charged", "Times"
+        "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files used", "Charged from", "Times"
     ];
 
     private static readonly ScenarioSuite<CalculatorRequirementsTests.Case> Suite =
@@ -32,7 +32,7 @@ public class EndToEndTests
     public async Task Scenario(string name)
     {
         var scenario = Suite[name];
-        var results = await scenario.Data.Run(scenario.RunYear, scenario.CutOff);
-        CalculatorRequirementsTests.Failures(scenario, results).ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
+        var input = await scenario.Data.Run(scenario.RunYear, scenario.CutOff);
+        CalculatorRequirementsTests.Failures(scenario, input).ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
     }
 }

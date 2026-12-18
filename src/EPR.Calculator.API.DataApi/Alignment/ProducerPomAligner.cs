@@ -30,6 +30,15 @@ internal interface IProducerPomAligner
         IReadOnlyCollection<FlaggedOrganisation> organisations,
         IReadOnlyCollection<PayCalPom> poms,
         IReadOnlyList<string> materialCodes);
+
+    /// <summary>
+    ///     The POM rows <see cref="Align" /> would match to each organisation it yields a record for, keyed by
+    ///     organisation/subsidiary - matched the same way, but without aggregating them. Lets a caller see which
+    ///     packaging a producer's record comes from, including packaging it filtered out before aligning.
+    /// </summary>
+    ILookup<(int OrganisationId, string? SubsidiaryId), PayCalPom> MatchPoms(
+        IReadOnlyCollection<FlaggedOrganisation> organisations,
+        IReadOnlyCollection<PayCalPom> poms);
 }
 
 internal sealed class ProducerPomAligner : IProducerPomAligner
@@ -50,10 +59,17 @@ internal sealed class ProducerPomAligner : IProducerPomAligner
         DataApiTelemetry.Trace(typeof(ProducerPomAligner), nameof(Align),
             () => AlignCore(organisations, poms, materialCodes).ToList());
 
-    private static IEnumerable<ProducerRecord> AlignCore(
+    public ILookup<(int OrganisationId, string? SubsidiaryId), PayCalPom> MatchPoms(
         IReadOnlyCollection<FlaggedOrganisation> organisations,
-        IReadOnlyCollection<PayCalPom> poms,
-        IReadOnlyList<string> materialCodes)
+        IReadOnlyCollection<PayCalPom> poms) =>
+        Match(organisations, poms)
+            .SelectMany(m => m.Poms.Select(p => (Key: (m.Organisation.Org.OrganisationId, m.Organisation.Org.SubsidiaryId), Pom: p)))
+            .ToLookup(x => x.Key, x => x.Pom);
+
+    /// <summary>Each organisation that gets a record (obligated, and named), with the POM rows that belong to it.</summary>
+    private static IEnumerable<(FlaggedOrganisation Organisation, IEnumerable<PayCalPom> Poms)> Match(
+        IReadOnlyCollection<FlaggedOrganisation> organisations,
+        IReadOnlyCollection<PayCalPom> poms)
     {
         var obligatedOrganisations = organisations
             .Where(o => o.ObligationStatus == ObligatedStatus && !string.IsNullOrWhiteSpace(o.Org.OrganisationName));
@@ -65,9 +81,17 @@ internal sealed class ProducerPomAligner : IProducerPomAligner
             .Where(p => p.PackagingType is not null)
             .ToLookup(p => (OrganisationId: p.OrganisationId, p.SubsidiaryId, p.SubmitterId));
 
-        foreach (var organisation in obligatedOrganisations)
+        return obligatedOrganisations.Select(organisation =>
+            (organisation, pomsByOrgSubSubmitter[(organisation.Org.OrganisationId, organisation.Org.SubsidiaryId, organisation.Org.SubmitterId)]));
+    }
+
+    private static IEnumerable<ProducerRecord> AlignCore(
+        IReadOnlyCollection<FlaggedOrganisation> organisations,
+        IReadOnlyCollection<PayCalPom> poms,
+        IReadOnlyList<string> materialCodes)
+    {
+        foreach (var (organisation, orgPoms) in Match(organisations, poms))
         {
-            var orgPoms = pomsByOrgSubSubmitter[(organisation.Org.OrganisationId, organisation.Org.SubsidiaryId, organisation.Org.SubmitterId)];
 
             var pomsByMaterial = orgPoms
                 .GroupBy(p => p.PackagingMaterial!)

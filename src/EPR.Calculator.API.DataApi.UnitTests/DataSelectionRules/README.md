@@ -23,8 +23,10 @@ two can't drift together again. A column the suite doesn't know, or a Status in 
 than Cancelled), fails the run.
 
 Both suites run the real production code: only the incoming registration and packaging data is made up.
-The first runs the file selection rules on their own. The second runs the whole pipeline, but as every
-file in it is one that counts, file selection keeps them all.
+The production code is split the same way, into two stages that `ProducerDataService` runs in turn:
+`FileSelectionStage` (which files count) and `CalculationInputBuilder` (what goes into the calculation).
+Each suite runs its own stage. Because the second suite skips file selection, its sheet may only have
+one registration file per producer and submitter, and one packaging file per half.
 
 A third, small sheet, [`TestData/end-to-end-scenarios.csv`](../TestData/end-to-end-scenarios.csv), has a
 handful of **end-to-end** scenarios that use both together: from what was submitted, resubmissions and all,
@@ -172,14 +174,20 @@ An **Expect** row says what should happen to a producer (or subsidiary):
 - **Result** is `Included`, `Error` or `Not in results`.
 - **Error or warning** is the complete list of errors or warnings, separated by `;`. Blank means none are expected.
 - **Registration file used** is the registration file the result comes from, where a producer has more than one.
-- **Packaging files charged** lists the packaging files whose lines are charged, separated by `;`, or `(none)`.
-  Each packaging line is labelled with its file name in the results, so this shows exactly which files were used.
+- **Packaging files used** lists the packaging files that go into the calculation for this producer (or
+  subsidiary), whatever their packaging type, separated by `;`, or `(none)`. These are the files of its own lines
+  that make a complete year (rules 3 and 4). For example, a producer with H1 and H2 files is `pom-H1; pom-H2` even
+  if H2 has nothing chargeable, and a producer with only H1 is `(none)`.
+- **Charged from** lists the packaging files with lines that are charged (rule 5), or `(none)`. It's only needed
+  where packaging type matters, as it's otherwise the same as Packaging files used.
+- Packaging files used and Charged from are only for an `Included` result. A producer with an error has no packaging
+  in the calculation, so for any other result the sheet doesn't allow them.
 - **Error shown** is `Always` or `If invoiced` (that is, only if the producer was invoiced earlier in the year).
 - **Name** is the producer name shown, and **Times** is how often the producer appears (normally once).
 
 Write `(blank)` for a name that's deliberately empty.
 
-To show which files were used, the test sets each packaging line's material to its file name (just as
+To show which files are charged from, the test sets each packaging line's material to its file name (just as
 it sets each registration's trading name to its file name).
 
 ### end-to-end-scenarios.csv

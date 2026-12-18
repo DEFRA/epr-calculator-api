@@ -1,11 +1,12 @@
 using System.Reflection;
 using EPR.Calculator.Api.DataApi.PomEligibility;
+using EPR.Calculator.Api.DataApi.Services;
 
 namespace EPR.Calculator.API.DataApi.UnitTests.DataSelectionRules;
 
 /// <summary>
-///     Suite 1: which files count. Runs every scenario in TestData/file-selection-scenarios.csv through the real file
-///     selection rules and checks which registration, H1 and H2 file counts for each producer and submitter. What
+///     Suite 1: which files count. Runs every scenario in TestData/file-selection-scenarios.csv through stage 1 of the
+///     pipeline, <see cref="FileSelectionStage" />, and checks which registration, H1 and H2 file counts for each producer and submitter. What
 ///     happens to a producer once its files are chosen is <see cref="CalculatorRequirementsTests" />' concern. See the
 ///     README for the sheet's layout.
 /// </summary>
@@ -27,10 +28,10 @@ public class FileSelectionTests
 
     [TestMethod]
     [DynamicData(nameof(Scenarios), DynamicDataDisplayName = nameof(ScenarioName))]
-    public void Scenario(string name)
+    public async Task Scenario(string name)
     {
         var scenario = Suite[name];
-        var selected = scenario.Data.SelectFiles(scenario.RunYear, scenario.CutOff);
+        var selected = await scenario.Data.SelectFiles(scenario.RunYear, scenario.CutOff);
         var actual = FilesThatCount(scenario, selected);
 
         var failures = new List<string>();
@@ -73,9 +74,9 @@ public class FileSelectionTests
             .Distinct()
             .ToDictionary(DataSelectionScenario.SubmitterId);
 
-        var registrations = selected.Registrations
+        var registrations = selected.Organisations
             .Select(o => (Key: (o.OrganisationId, submitterNames[o.SubmitterId!]), o.FileName));
-        var packaging = selected.Packaging
+        var packaging = selected.Poms
             .Select(p => (Key: (p.OrganisationId, submitterNames[p.SubmitterId!]), p.FileName, p.SubmissionPeriod));
 
         return registrations.Select(r => r.Key).Concat(packaging.Select(p => p.Key)).Distinct().ToDictionary(

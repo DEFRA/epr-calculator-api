@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using EPR.Calculator.Api.DataApi.Models;
+using EPR.Calculator.Api.DataApi.Services;
 
 namespace EPR.Calculator.API.DataApi.UnitTests.DataSelectionRules;
 
@@ -17,7 +18,7 @@ public class CalculatorRequirementsTests
     [
         "Run year", "Notes",
         "Row", "Producer", "Subsidiary", "Submitter", "Name", "File", "Status", "Size", "Leaver code", "Joiner date", "Period", "Type",
-        "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files charged", "Times"
+        "Result", "Error or warning", "Error shown", "Registration file used", "Packaging files used", "Charged from", "Times"
     ];
 
     private static readonly ScenarioSuite<Case> Suite = new("calculator-requirements-scenarios.csv", Columns, sheet => Build(sheet, filesThatCountOnly: true), c => c.Name);
@@ -28,19 +29,20 @@ public class CalculatorRequirementsTests
 
     [TestMethod]
     [DynamicData(nameof(Scenarios), DynamicDataDisplayName = nameof(ScenarioName))]
-    public async Task Scenario(string name)
+    public void Scenario(string name)
     {
         var scenario = Suite[name];
-        var results = await scenario.Data.Run(scenario.RunYear, scenario.CutOff);
-        Failures(scenario, results).ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
+        var input = scenario.Data.BuildCalculationInput(scenario.RunYear);
+        Failures(scenario, input).ShouldBeEmpty($"Scenario '{scenario.Name}' (line {scenario.LineNumber})");
     }
 
-    /// <summary>Everything about <paramref name="results" /> that doesn't match the scenario's Expect rows.</summary>
-    internal static List<string> Failures(Case scenario, IReadOnlyList<ProducerRecord> results)
+    /// <summary>Everything about <paramref name="input" /> that doesn't match the scenario's Expect rows.</summary>
+    internal static List<string> Failures(Case scenario, CalculationInput input)
     {
+        var results = input.Producers;
         var failures = new List<string>();
         foreach (var expected in scenario.Expectations)
-            failures.AddRange(Check(expected, results).Select(f => $"line {expected.LineNumber}, {Who(expected.Producer, expected.Subsidiary)}: {f}"));
+            failures.AddRange(Check(expected, input).Select(f => $"line {expected.LineNumber}, {Who(expected.Producer, expected.Subsidiary)}: {f}"));
 
         var described = scenario.Expectations.Select(e => (e.Producer, e.Subsidiary)).ToHashSet();
         failures.AddRange(results
@@ -49,9 +51,9 @@ public class CalculatorRequirementsTests
         return failures;
     }
 
-    private static IEnumerable<string> Check(Expectation expected, IReadOnlyList<ProducerRecord> results)
+    private static IEnumerable<string> Check(Expectation expected, CalculationInput input)
     {
-        var matches = results.Where(r => r.OrganisationId == expected.Producer && ParseSubsidiary(r.SubsidiaryId) == expected.Subsidiary).ToList();
+        var matches = input.Producers.Where(r => r.OrganisationId == expected.Producer && ParseSubsidiary(r.SubsidiaryId) == expected.Subsidiary).ToList();
 
         if (string.Equals(expected.Result, "Not in results", StringComparison.OrdinalIgnoreCase))
         {
@@ -71,6 +73,10 @@ public class CalculatorRequirementsTests
 
         foreach (var failure in matches.SelectMany(actual => CheckRecord(expected, actual)).Distinct())
             yield return failure;
+
+        var used = FilesUsed(input, matches[0]);
+        if (expected.PackagingFilesUsed is { } expectedUsed && !Same(expectedUsed, used))
+            yield return $"expected packaging files [{List(expectedUsed)}] to be used, but got [{List(used)}]";
     }
 
     private static IEnumerable<string> CheckRecord(Expectation expected, ProducerRecord actual)
@@ -99,8 +105,8 @@ public class CalculatorRequirementsTests
         if (expected.RegistrationFile is { } file && actual.TradingName != file)
             yield return $"expected registration file '{file}' to be used, but was '{actual.TradingName}'";
 
-        if (expected.PackagingFiles is { } expectedFiles && !Same(expectedFiles, PackagingFiles(actual)))
-            yield return $"expected packaging files [{List(expectedFiles)}] to be used, but got [{List(PackagingFiles(actual))}]";
+        if (expected.ChargedFrom is { } expectedFiles && !Same(expectedFiles, ChargedFrom(actual)))
+            yield return $"expected to be charged from [{List(expectedFiles)}], but was charged from [{List(ChargedFrom(actual))}]";
 
         if (expected.Name is { } name && actual.ProducerName != name)
             yield return $"expected name '{name}', but was '{actual.ProducerName}'";
@@ -123,11 +129,15 @@ public class CalculatorRequirementsTests
         }
     }
 
+    /// <summary>The packaging files the producer's record comes from, whatever their packaging type.</summary>
+    private static List<string> FilesUsed(CalculationInput input, ProducerRecord actual) =>
+        input.PackagingUsed[(actual.OrganisationId, actual.SubsidiaryId)].Select(p => p.FileName).OfType<string>().Distinct().ToList();
+
     /// <summary>
-    ///     The packaging files whose lines are charged. The test labels each packaging line with its file name in the
+    ///     The packaging files with lines that are charged. The test labels each packaging line with its file name in the
     ///     material field (see <see cref="DataSelectionScenario" />), so the reported materials are the file names.
     /// </summary>
-    private static IEnumerable<string> PackagingFiles(ProducerRecord actual) =>
+    private static IEnumerable<string> ChargedFrom(ProducerRecord actual) =>
         actual.ReportedMaterials.Select(m => m.MaterialCode).Distinct();
 
     private static string List(IEnumerable<string> items)
@@ -150,7 +160,7 @@ public class CalculatorRequirementsTests
     private static string Describe(ProducerRecord r) =>
         r.IsError
             ? $"Error: {string.Join("; ", r.Errors.Select(e => e.ErrorCode))}"
-            : $"Included, packaging files [{List(PackagingFiles(r))}]";
+            : $"Included, charged from [{List(ChargedFrom(r))}]";
 
     internal sealed record Expectation(
         int LineNumber,
@@ -159,7 +169,8 @@ public class CalculatorRequirementsTests
         string Result,
         IReadOnlyList<string>? Messages,
         string? RegistrationFile,
-        IReadOnlyList<string>? PackagingFiles,
+        IReadOnlyList<string>? PackagingFilesUsed,
+        IReadOnlyList<string>? ChargedFrom,
         string? ErrorShown,
         string? Name,
         int? Times);
@@ -197,6 +208,11 @@ public class CalculatorRequirementsTests
                 throw new FormatException($"unknown Row type '{row["Row"]}' (expected Registration, Packaging or Expect)");
             if (row["File"] is not null)
                 throw new FormatException("File isn't used on an Expect row - put the expected registration file in Registration file used");
+            // Only a producer in the calculation uses packaging: for any other result, the outcome says it all.
+            if (row["Result"] is { } result && !result.Equals("Included", StringComparison.OrdinalIgnoreCase))
+                foreach (var column in new[] { "Packaging files used", "Charged from" })
+                    if (row[column] is not null)
+                        throw new FormatException($"{column} is only for an Included result: a producer that's {result} has no packaging in the calculation");
 
             return new Expectation(
                 row.LineNumber,
@@ -205,12 +221,36 @@ public class CalculatorRequirementsTests
                 row.Required("Result", "Expect"),
                 row.List("Error or warning"),
                 row["Registration file used"],
-                row.List("Packaging files charged"),
+                row.List("Packaging files used"),
+                row.List("Charged from"),
                 row["Error shown"],
                 row.Blankable("Name"),
                 row.Int("Times"));
         }).OfType<Expectation>().ToList();
 
+        if (filesThatCountOnly)
+            OnlyFilesThatCount(data);
+
         return new Case(sheet.Name, sheet.LineNumber, runYear, settings.Date("Cut-off"), data, expectations);
+    }
+
+    /// <summary>
+    ///     This sheet skips file selection, so it must only describe files that count: one registration file per producer and
+    ///     submitter, and one packaging file per half (a whole-year P0 file being both).
+    /// </summary>
+    private static void OnlyFilesThatCount(DataSelectionScenario data)
+    {
+        var registrations = data.Registrations.GroupBy(r => (r.Producer, r.Submitter)).FirstOrDefault(g => g.Select(r => r.File).Distinct().Count() > 1);
+        if (registrations is not null)
+            throw new FormatException($"producer {registrations.Key.Producer} ({registrations.Key.Submitter}) has more than one registration file. " +
+                                      "Only the file that counts belongs here: which file counts belongs in file-selection-scenarios.csv");
+
+        var packaging = data.Packaging
+            .SelectMany(p => (p.Period.EndsWith("-P0", StringComparison.Ordinal) ? new[] { "H1", "H2" } : [p.Period[^2..]]).Select(half => (p.Producer, p.Submitter, Half: half, p.File)))
+            .GroupBy(p => (p.Producer, p.Submitter, p.Half))
+            .FirstOrDefault(g => g.Select(p => p.File).Distinct().Count() > 1);
+        if (packaging is not null)
+            throw new FormatException($"producer {packaging.Key.Producer} ({packaging.Key.Submitter}) has more than one packaging file for {packaging.Key.Half}. " +
+                                      "Only the file that counts belongs here: which file counts belongs in file-selection-scenarios.csv");
     }
 }

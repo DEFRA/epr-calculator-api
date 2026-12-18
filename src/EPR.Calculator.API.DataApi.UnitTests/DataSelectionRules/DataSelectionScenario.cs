@@ -7,8 +7,6 @@ using EPR.Calculator.Api.DataApi.AcceptedFileSelection;
 using EPR.Calculator.Api.DataApi.Alignment;
 using EPR.Calculator.Api.DataApi.CommonDataApi;
 using EPR.Calculator.Api.DataApi.CommonDataApi.Entities;
-using EPR.Calculator.Api.DataApi.CommonDataApi.LoadTables;
-using EPR.Calculator.Api.DataApi.Models;
 using EPR.Calculator.Api.DataApi.ObligationDetermination;
 using EPR.Calculator.Api.DataApi.PomEligibility;
 using EPR.Calculator.Api.DataApi.Services;
@@ -50,9 +48,6 @@ public sealed record PackagingSubmission
     public string? Size { get; init; } = "L";
     public string PackagingType { get; init; } = "HH";
 }
-
-/// <summary>The registration and packaging files that count, as chosen by the file selection rules.</summary>
-internal sealed record SelectedFiles(IReadOnlyList<PayCalOrganisation> Registrations, IReadOnlyList<PayCalPom> Packaging);
 
 /// <summary>
 ///     The raw registration and packaging submissions for a scenario, run through the real DataApi
@@ -157,45 +152,42 @@ public sealed class DataSelectionScenario
         subsidiary is null ? $"Producer {producer}" : $"Producer {producer} subsidiary {subsidiary}";
 
     /// <summary>
-    ///     Runs only the file selection rules: which registration and packaging files count, before anything else
-    ///     (size, a complete year, obligation, errors) is considered. Used by <see cref="FileSelectionTests" />.
+    ///     Stage 1 only: which registration and packaging files count, before anything else (size, a complete year,
+    ///     obligation, errors) is considered. Used by <see cref="FileSelectionTests" />.
     /// </summary>
-    internal SelectedFiles SelectFiles(int relativeYear, DateTime? cutOff)
-    {
-        var selector = NewSelector();
-        var cutOffDate = EndOfCutOffDay(cutOff);
-        var organisations = selector.SelectLatestOrganisationFiles(
-            Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(), relativeYear, cutOffDate);
-        var poms = selector.SelectLatestPomFiles(Packaging.Select(ToPom).ToList(), relativeYear, cutOffDate);
-        return new SelectedFiles(organisations, poms);
-    }
+    internal Task<SelectedFiles> SelectFiles(int relativeYear, DateTime? cutOff) =>
+        new FileSelectionStage(DataSource(relativeYear), NewSelector()).SelectFiles(relativeYear, EndOfCutOffDay(cutOff), CancellationToken.None);
 
     /// <summary>
-    ///     Runs the whole data selection pipeline, from the submitted files to the producers ready for calculation.
-    ///     Used by <see cref="CalculatorRequirementsTests" />.
+    ///     Stage 2 only: what goes into the calculation, taking every submission as a file that counts. Used by
+    ///     <see cref="CalculatorRequirementsTests" />.
     /// </summary>
-    public async Task<IReadOnlyList<ProducerRecord>> Run(int relativeYear, DateTime? cutOff)
-    {
-        var service = new ProducerDataService(
-            new InMemoryDataSource(
-                Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(),
-                Packaging.Select(ToPom).ToList()),
-            new ProducerDataPipelineServices(
-                NewSelector(),
-                new ProducerObligationDeterminer(),
-                new PomEligibilityFilter(),
-                new OrganisationPeriodFlagsCalculator(),
-                new ProducerErrorDetector(),
-                new ProducerPomAligner()),
-            Mock.Of<ILoadTableRefresher>(),
-            Options.Create(new DataApiLoadOptions { Enabled = false }));
+    internal CalculationInput BuildCalculationInput(int relativeYear) =>
+        NewCalculationInputBuilder().Build(
+            new SelectedFiles(Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(), Packaging.Select(ToPom).ToList()),
+            MaterialCodes());
 
-        var cutOffDate = EndOfCutOffDay(cutOff);
-        // Each packaging line's material is its file name (see remarks). The calculator only reports materials it's
-        // told about, so pass the file names as the list of materials.
-        var materialCodes = Packaging.Select(p => p.File).Distinct().ToList();
-        return await service.GetProducerData(relativeYear, cutOffDate, materialCodes);
-    }
+    /// <summary>
+    ///     Both stages in turn, from everything submitted to what goes into the calculation - as
+    ///     <see cref="ProducerDataService" /> runs them. Used by <see cref="EndToEndTests" />.
+    /// </summary>
+    internal async Task<CalculationInput> Run(int relativeYear, DateTime? cutOff) =>
+        NewCalculationInputBuilder().Build(await SelectFiles(relativeYear, cutOff), MaterialCodes());
+
+    private InMemoryDataSource DataSource(int relativeYear) =>
+        new(Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(), Packaging.Select(ToPom).ToList());
+
+    private static CalculationInputBuilder NewCalculationInputBuilder() =>
+        new(
+            new ProducerObligationDeterminer(),
+            new PomEligibilityFilter(),
+            new OrganisationPeriodFlagsCalculator(),
+            new ProducerErrorDetector(),
+            new ProducerPomAligner());
+
+    // Each packaging line's material is its file name (see remarks). The calculator only reports materials it's
+    // told about, so pass the file names as the list of materials.
+    private List<string> MaterialCodes() => Packaging.Select(p => p.File).Distinct().ToList();
 
     private AcceptedFileSelector NewSelector() =>
         new(
