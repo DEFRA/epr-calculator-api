@@ -28,6 +28,11 @@ public class ProducerBillingInstructionsResponseDto
     public int TotalPendingRecords { get; set; }
 
     /// <summary>
+    /// Gets or sets the total number of records with no status, i.e. those that cannot be accepted or rejected.
+    /// </summary>
+    public int TotalNoStatusRecords { get; set; }
+
+    /// <summary>
     /// Gets or sets the total number of Initial billing instruction records.
     /// </summary>
     public int TotalInitialRecords { get; set; }

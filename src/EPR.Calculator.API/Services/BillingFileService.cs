@@ -403,6 +403,7 @@ public class BillingFileService(
         response.TotalAcceptedRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Accepted.ToString())?.TotalRecords ?? 0;
         response.TotalRejectedRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Rejected.ToString())?.TotalRecords ?? 0;
         response.TotalPendingRecords = groupedStatusResult.Find(s => s.Status == BillingStatus.Pending.ToString())?.TotalRecords ?? 0;
+        response.TotalNoStatusRecords = groupedStatusResult.Find(s => s.Status == BillingInstructionAction.Noaction.ToString())?.TotalRecords ?? 0;
     }
 
     private static async Task PopulateBillingInstructionCountsAsync(
