@@ -33,10 +33,10 @@ public enum BillingRunStatus
     ///     Indicates that the billing run has started and should be currently underway.
     /// </summary>
     /// <remarks>
-    ///     If the billing run was interrupted unexpectedly, the run may become stuck in this state. It's considered stuck
-    ///     once it has been in this state for longer than
-    ///     <see cref="DataModels.CalculatorRunExtensions.BillingRunTimeout" />, after which the billing run may be restarted.
-    ///     This should be safe - database changes aren't committed until the very end of the billing run.
+    ///     If the billing run was interrupted unexpectedly, the run may become stuck in this state. Once it has been in this
+    ///     state for too long, it's marked as <see cref="Errored" /> by the background service's stuck run sweep, after which
+    ///     the billing run may be restarted. This should be safe - database changes aren't committed until the very end of
+    ///     the billing run.
     /// </remarks>
     Started,
 

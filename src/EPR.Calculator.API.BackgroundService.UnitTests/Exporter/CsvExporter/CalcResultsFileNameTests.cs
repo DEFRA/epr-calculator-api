@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text;
 using EPR.Calculator.API.BackgroundService.Exporter.CsvExporter;
 using EPR.Calculator.API.BackgroundService.UnitTests.TestHelpers.Fixtures;
@@ -49,6 +49,39 @@ namespace EPR.Calculator.API.BackgroundService.UnitTests.Exporter.CsvExporter
         {
             var resultsFileCsvName = new CalcResultsAndBillingFileName(10223, "RunName", new DateTime(2025, 10, 1, 9, 25, 0));
             Assert.AreEqual("10223-RunName_Results File_20251001.csv", resultsFileCsvName);
+        }
+
+        [TestMethod]
+        public void NextAvailable_ReturnsSameName_WhenNameNotInUse()
+        {
+            var fileName = new CalcResultsAndBillingFileName(10223, "RunName", new DateTime(2025, 10, 1, 9, 25, 0), true);
+
+            var result = fileName.NextAvailable(["10223-RunName_Billing File_202510010924.csv"]);
+
+            Assert.AreEqual("10223-RunName_Billing File_202510010925.csv", result);
+        }
+
+        [TestMethod]
+        [DataRow(1, "10223-RunName_Billing File_202510010925_2.csv")]
+        [DataRow(2, "10223-RunName_Billing File_202510010925_3.csv")]
+        [DataRow(3, "10223-RunName_Billing File_202510010925_4.csv")]
+        public void NextAvailable_AppendsCounter_WhenNameAlreadyInUse(int existingCount, string expected)
+        {
+            var fileName = new CalcResultsAndBillingFileName(10223, "RunName", new DateTime(2025, 10, 1, 9, 25, 0), true);
+            var existing = new List<string> { "10223-RunName_Billing File_202510010925.csv" };
+            existing.AddRange(Enumerable.Range(2, existingCount - 1).Select(n => $"10223-RunName_Billing File_202510010925_{n}.csv"));
+
+            var result = fileName.NextAvailable(existing);
+
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestMethod]
+        public void Stem_IsFileNameWithoutExtension()
+        {
+            var fileName = new CalcResultsAndBillingFileName(10223, "RunName", new DateTime(2025, 10, 1, 9, 25, 0), true);
+
+            Assert.AreEqual("10223-RunName_Billing File_202510010925", fileName.Stem);
         }
 
         /// <summary>

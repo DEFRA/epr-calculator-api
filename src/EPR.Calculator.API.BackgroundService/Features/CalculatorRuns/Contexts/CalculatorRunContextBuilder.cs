@@ -54,7 +54,7 @@ public class CalculatorRunContextBuilder(
         }
         catch
         {
-            await MarkRunAsErrored(runId, cancellationToken);
+            await MarkRunAsErrored(runId, CancellationToken.None);
             throw;
         }
     }

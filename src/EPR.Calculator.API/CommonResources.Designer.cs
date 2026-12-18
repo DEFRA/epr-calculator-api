@@ -76,7 +76,16 @@ namespace EPR.Calculator.API {
                 return ResourceManager.GetString("BillingFileOutdated", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to A billing file is already being generated for this run..
+        /// </summary>
+        public static string BillingRunAlreadyUnderway {
+            get {
+                return ResourceManager.GetString("BillingRunAlreadyUnderway", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Billing instruction can only contain: {0}..
         /// </summary>

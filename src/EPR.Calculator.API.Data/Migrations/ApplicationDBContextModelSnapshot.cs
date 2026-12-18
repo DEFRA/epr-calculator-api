@@ -324,7 +324,8 @@ namespace EPR.Calculator.API.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CalculatorRunId");
+                    b.HasIndex("CalculatorRunId", "FileName")
+                        .IsUnique();
 
                     b.ToTable("calculator_run_csvfile_metadata", (string)null);
                 });
@@ -3770,7 +3771,6 @@ namespace EPR.Calculator.API.Data.Migrations
 
             modelBuilder.Entity("EPR.Calculator.API.Data.DataModels.CalculatorRun", b =>
                 {
-
                     b.HasOne("EPR.Calculator.API.Data.DataModels.DefaultParameterSettingMaster", "DefaultParameterSettingMaster")
                         .WithMany("RunDetails")
                         .HasForeignKey("DefaultParameterSettingMasterId");

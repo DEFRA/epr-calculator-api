@@ -73,48 +73,22 @@ public class BillingRunContextValidatorTests : TestsFor<BillingRunContextValidat
         result.ShouldHaveValidationErrorFor(ctx => ctx.Run.OrgPomDataLoadedAt);
     }
 
-    [DataRow(BillingRunStatus.None)]
-    [DataRow(BillingRunStatus.Completed)] // Regenerating the billing file
-    [DataRow(BillingRunStatus.Errored)]   // Retrying the billing run
     [TestMethod]
-    public void Should_not_error_when_billing_status_allows_a_billing_run(BillingRunStatus status)
+    public void Should_not_error_when_billing_run_has_been_claimed()
+    {
+        var preValidationContext = CreatePreValidationContext(billingRunStatus: BillingRunStatus.Started);
+        var result = testSubject.TestValidate(preValidationContext);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [DataRow(BillingRunStatus.Unknown)]
+    [DataRow(BillingRunStatus.None)]
+    [DataRow(BillingRunStatus.Completed)]
+    [DataRow(BillingRunStatus.Errored)]
+    [TestMethod]
+    public void Should_error_when_billing_run_has_not_been_claimed(BillingRunStatus status)
     {
         var preValidationContext = CreatePreValidationContext(billingRunStatus: status);
-        var result = testSubject.TestValidate(preValidationContext);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [DataRow(61)]
-    [DataRow(24 * 60)]
-    [TestMethod]
-    public void Should_not_error_when_billing_run_is_stuck(int startedMinutesAgo)
-    {
-        var preValidationContext = CreatePreValidationContext(
-            billingRunStatus: BillingRunStatus.Started,
-            billingRunStartedAt: Now.UtcDateTime.AddMinutes(-startedMinutesAgo));
-
-        var result = testSubject.TestValidate(preValidationContext);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [DataRow(null)] // Without a start time, it can never be considered stuck
-    [DataRow(0)]
-    [DataRow(60)]
-    [TestMethod]
-    public void Should_error_when_billing_run_is_underway(int? startedMinutesAgo)
-    {
-        var preValidationContext = CreatePreValidationContext(
-            billingRunStatus: BillingRunStatus.Started,
-            billingRunStartedAt: startedMinutesAgo is { } minutes ? Now.UtcDateTime.AddMinutes(-minutes) : null);
-
-        var result = testSubject.TestValidate(preValidationContext);
-        result.ShouldHaveValidationErrorFor(ctx => ctx.Run.BillingRunStatus);
-    }
-
-    [TestMethod]
-    public void Should_error_when_billing_status_is_unknown()
-    {
-        var preValidationContext = CreatePreValidationContext(billingRunStatus: BillingRunStatus.Unknown);
         var result = testSubject.TestValidate(preValidationContext);
         result.ShouldHaveValidationErrorFor(ctx => ctx.Run.BillingRunStatus);
     }
@@ -133,7 +107,7 @@ public class BillingRunContextValidatorTests : TestsFor<BillingRunContextValidat
         string? runName = "TestRun",
         RunClassification classification = RunClassification.Initial,
         CalculationRunStatus calculationRunStatus = CalculationRunStatus.Completed,
-        BillingRunStatus billingRunStatus = BillingRunStatus.None,
+        BillingRunStatus billingRunStatus = BillingRunStatus.Started,
         DateTime? billingRunStartedAt = null,
         int? paramMasterId = 1,
         int? lapcapMasterId = 1,

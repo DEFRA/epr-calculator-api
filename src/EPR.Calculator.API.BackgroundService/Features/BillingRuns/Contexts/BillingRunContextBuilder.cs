@@ -82,7 +82,7 @@ public class BillingRunContextBuilder(
         }
         catch
         {
-            await MarkBillingRunAsFailed(preValidationContext.Run.Id, ct);
+            await MarkBillingRunAsFailed(preValidationContext.Run.Id, CancellationToken.None);
             throw;
         }
     }

@@ -9228,3 +9228,64 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210134732_AddUniqueIndexToCsvFileMetadata'
+)
+BEGIN
+    DROP INDEX [IX_calculator_run_csvfile_metadata_calculator_run_id] ON [calculator_run_csvfile_metadata];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210134732_AddUniqueIndexToCsvFileMetadata'
+)
+BEGIN
+
+                    EXEC(N'
+                        WITH ranked AS (
+                            SELECT ROW_NUMBER() OVER (PARTITION BY calculator_run_id, filename ORDER BY id DESC) AS newest_first
+                            FROM calculator_run_csvfile_metadata
+                        )
+                        DELETE FROM ranked
+                        WHERE newest_first > 1;
+                    ');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210134732_AddUniqueIndexToCsvFileMetadata'
+)
+BEGIN
+
+                    EXEC(N'
+                        WITH ranked AS (
+                            SELECT ROW_NUMBER() OVER (PARTITION BY calculator_run_id, billing_csv_filename ORDER BY id DESC) AS newest_first
+                            FROM calculator_run_billing_file_metadata
+                        )
+                        DELETE FROM ranked
+                        WHERE newest_first > 1;
+                    ');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210134732_AddUniqueIndexToCsvFileMetadata'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_calculator_run_csvfile_metadata_calculator_run_id_filename] ON [calculator_run_csvfile_metadata] ([calculator_run_id], [filename]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210134732_AddUniqueIndexToCsvFileMetadata'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210134732_AddUniqueIndexToCsvFileMetadata', N'10.0.11');
+END;
+
+COMMIT;
+GO
+
