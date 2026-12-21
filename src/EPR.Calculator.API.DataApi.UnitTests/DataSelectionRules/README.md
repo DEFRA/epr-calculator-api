@@ -135,17 +135,18 @@ The rows under the scenario name are:
 - **Registration**: one registration file row.
 - **Packaging**: one line of a packaging file. A Period of H1 or H2 means that half of the year before the run,
   and P0 a whole-year file for that year. Any other Period (for example `2024-P3`) is used as written.
-  Lines with the same **File** are in the same file.
 - **Expect**: what should happen, described below for each sheet.
+
+Every Registration and Packaging row needs a **File**, the file's name. Rows with the same File are in the same
+file, so a parent's and its subsidiaries' lines can share a file, as in real submissions. Expect rows refer to
+files by these names, so every name they give appears on a row above them. The sheets use short names, such as
+`reg`, `h1` and `h2`, with `-v1`, `-v2` and so on where one file replaces another.
 
 Blank cells use these defaults:
 
 - a 2026 run, so packaging is for 2025-H1 and 2025-H2
 - submitted directly by the producer
 - large organisations
-- a packaging file named `pom-<Period>` (for example `pom-H1`), with `-resubmission` on the end for a
-  resubmission. Lines for the same producer, submitter and period share a file, so a parent's and its
-  subsidiaries' lines are in the same file, as in real submissions
 
 ### file-selection-scenarios.csv
 
@@ -176,7 +177,7 @@ An **Expect** row says what should happen to a producer (or subsidiary):
 - **Registration file used** is the registration file the result comes from, where a producer has more than one.
 - **Packaging files used** lists the packaging files that go into the calculation for this producer (or
   subsidiary), whatever their packaging type, separated by `;`, or `(none)`. These are the files of its own lines
-  that make a complete year (rules 3 and 4). For example, a producer with H1 and H2 files is `pom-H1; pom-H2` even
+  that make a complete year (rules 3 and 4). For example, a producer with H1 and H2 files is `h1; h2` even
   if H2 has nothing chargeable, and a producer with only H1 is `(none)`.
 - **Charged from** lists the packaging files with lines that are charged (rule 5), or `(none)`. It's only needed
   where packaging type matters, as it's otherwise the same as Packaging files used.
@@ -201,8 +202,6 @@ Scenarios are numbered E.1, E.2 and so on.
 
 - Every producer that ends up with a file that counts (suite 1), or in the results (suite 2), must have
   an Expect row, so a scenario fails if the run produces anything unexpected.
-- Scenarios whose Notes say "TO CONFIRM WITH THE BUSINESS" record what the code does today. That
-  behaviour still needs to be confirmed as intended.
 - Scenarios whose Notes start "Intentional:" cover behaviour that may look surprising but has been
   confirmed as intended.
 - Scenarios whose Notes start "Known gap" record what the code does today, where the business has

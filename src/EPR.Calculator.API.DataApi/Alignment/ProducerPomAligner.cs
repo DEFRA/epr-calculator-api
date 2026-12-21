@@ -92,7 +92,6 @@ internal sealed class ProducerPomAligner : IProducerPomAligner
     {
         foreach (var (organisation, orgPoms) in Match(organisations, poms))
         {
-
             var pomsByMaterial = orgPoms
                 .GroupBy(p => p.PackagingMaterial!)
                 .ToImmutableDictionary(grp => grp.Key,

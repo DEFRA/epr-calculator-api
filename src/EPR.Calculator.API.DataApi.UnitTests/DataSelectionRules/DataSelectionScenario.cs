@@ -107,6 +107,7 @@ public sealed class DataSelectionScenario
         var submitter = SubmitterName(row, producer);
         var isResubmission = row.YesNo("Resubmission");
         var created = row.Date("Created") ?? DefaultCreated;
+        var file = row.Required("File", rowType);
 
         if (rowType == "Registration")
         {
@@ -115,7 +116,7 @@ public sealed class DataSelectionScenario
                 Producer = producer,
                 Subsidiary = subsidiary,
                 Submitter = submitter,
-                File = row["File"] ?? $"reg-{producer}-{submitter}{(isResubmission ? "-resubmission" : "")}",
+                File = file,
                 IsResubmission = isResubmission,
                 Status = row["Status"] ?? (isResubmission ? Accepted : Granted),
                 Created = created,
@@ -133,7 +134,7 @@ public sealed class DataSelectionScenario
             Producer = producer,
             Subsidiary = subsidiary,
             Submitter = submitter,
-            File = row["File"] ?? $"pom-{sheetPeriod}{(isResubmission ? "-resubmission" : "")}",
+            File = file,
             IsResubmission = isResubmission,
             Status = row["Status"] ?? Accepted,
             Created = created,
