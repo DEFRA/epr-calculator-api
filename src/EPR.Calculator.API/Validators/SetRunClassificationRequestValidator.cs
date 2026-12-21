@@ -14,7 +14,7 @@ public class SetRunClassificationRequestValidator : AbstractValidator<SetRunClas
 
         RuleFor(x => x.Classification)
             .IsInEnum()
-            .NotEqual(RunClassification.None)
+            .NotEqual(RunClassification.Unknown)
             .WithMessage("Invalid Classification");
     }
 }
