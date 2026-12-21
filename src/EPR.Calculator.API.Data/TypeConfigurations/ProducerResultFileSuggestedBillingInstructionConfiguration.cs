@@ -81,5 +81,13 @@ public class ProducerResultFileSuggestedBillingInstructionConfiguration : IEntit
 
         builder.Property(p => p.LastModifiedAcceptReject)
             .HasColumnName("last_modified_accept_reject");
+
+        builder.HasIndex(p => p.CalculatorRunId)
+            .IncludeProperties(p => new
+            {
+                p.SuggestedBillingInstruction,
+                p.BillingInstructionAcceptReject,
+                p.LastModifiedAcceptReject
+            });
     }
 }

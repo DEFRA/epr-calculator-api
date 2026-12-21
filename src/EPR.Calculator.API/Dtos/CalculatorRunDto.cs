@@ -1,4 +1,5 @@
 ﻿using EPR.Calculator.API.Data.DataTypes;
+using EPR.Calculator.API.Enums;
 
 namespace EPR.Calculator.API.Dtos;
 
@@ -12,9 +13,7 @@ public record CalculatorRunDto
     public required string CreatedBy { get; init; }
     public required DateTime? UpdatedAt { get; init; }
     public required string? UpdatedBy { get; init; }
-    public required CalculationRunStatus CalculationRunStatus { get; init; }
-    public required BillingRunStatus BillingRunStatus { get; init; }
-    public required DateTime? BillingRunStartedAt { get; init; }
+    public required RunStatus RunStatus { get; init; }
     public required BillingFileDto? BillingFile { get; init; }
 
     public record BillingFileDto

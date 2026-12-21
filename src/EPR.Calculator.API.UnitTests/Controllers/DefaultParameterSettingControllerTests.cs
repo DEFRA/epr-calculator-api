@@ -1,32 +1,16 @@
 using System.Security.Claims;
 using System.Security.Principal;
 using EPR.Calculator.API.Controllers;
-using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Dtos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EPR.Calculator.API.UnitTests.Controllers
 {
     [TestClass]
     public class DefaultParameterSettingControllerTests : BaseControllerTest
     {
-        public DefaultParameterSettingControllerTests()
-        {
-            var dbContextOptions = new DbContextOptionsBuilder<ApplicationDBContext>()
-                .UseInMemoryDatabase(databaseName: "PayCal")
-                .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-                .Options;
-
-            this.DbContext = new ApplicationDBContext(dbContextOptions);
-            this.DbContext.Database.EnsureCreated();
-
-            this.DefaultParameterSettingController = new DefaultParameterSettingController(this.DbContext);
-        }
-
         [TestMethod]
         public async Task CreateTest_With_Records()
         {
