@@ -7,8 +7,6 @@ using EPR.Calculator.Api.DataApi.AcceptedFileSelection;
 using EPR.Calculator.Api.DataApi.Alignment;
 using EPR.Calculator.Api.DataApi.CommonDataApi;
 using EPR.Calculator.Api.DataApi.CommonDataApi.Entities;
-using EPR.Calculator.Api.DataApi.CommonDataApi.LoadTables;
-using EPR.Calculator.Api.DataApi.Models;
 using EPR.Calculator.Api.DataApi.ObligationDetermination;
 using EPR.Calculator.Api.DataApi.PomEligibility;
 using EPR.Calculator.Api.DataApi.Services;
@@ -53,9 +51,8 @@ public sealed record PackagingSubmission
 
 /// <summary>
 ///     The raw registration and packaging submissions for a scenario, run through the real DataApi
-///     data-selection pipeline - every rule component is the production one; only the upstream data
-///     feed is replaced by the in-memory submissions. Used by <see cref="ScenarioMatrixTests" /> to run
-///     each scenario in the spreadsheet.
+///     data-selection code - every rule component is the production one; only the upstream data
+///     feed is replaced by the in-memory submissions.
 /// </summary>
 /// <remarks>
 ///     Test-only conventions, so outcomes can be observed:
@@ -74,6 +71,8 @@ public sealed class DataSelectionScenario
     public const string Accepted = "Accepted";
     public const string Granted = "Granted";
 
+    private static readonly DateTime DefaultCreated = new(2026, 1, 15, 0, 0, 0, DateTimeKind.Utc);
+
     /// <summary>
     ///     Pending original submissions created after the end of this month of the relative year count as late
     ///     submissions. Matches the production configuration (12 - i.e. created on or after 1 January of the
@@ -90,40 +89,118 @@ public sealed class DataSelectionScenario
 
     public List<PackagingSubmission> Packaging { get; } = [];
 
+    /// <summary>The submitter a sheet row means: its Submitter, or the producer itself if blank.</summary>
+    public static string SubmitterName(ScenarioSheet.Row row, int producer) => row["Submitter"] ?? $"Producer {producer} (direct)";
+
+    /// <summary>
+    ///     Adds a Registration or Packaging row from a scenario sheet, filling blank cells with the defaults described in
+    ///     the README. Returns false for any other kind of row.
+    /// </summary>
+    public bool TryAddRow(ScenarioSheet.Row row, int runYear)
+    {
+        var rowType = row["Row"];
+        if (rowType is not ("Registration" or "Packaging"))
+            return false;
+
+        var producer = row.Int("Producer") ?? throw new FormatException("Producer is required");
+        var subsidiary = row.Int("Subsidiary");
+        var submitter = SubmitterName(row, producer);
+        var isResubmission = row.YesNo("Resubmission");
+        var created = row.Date("Created") ?? DefaultCreated;
+        var file = row.Required("File", rowType);
+
+        if (rowType == "Registration")
+        {
+            Registrations.Add(new RegistrationSubmission
+            {
+                Producer = producer,
+                Subsidiary = subsidiary,
+                Submitter = submitter,
+                File = file,
+                IsResubmission = isResubmission,
+                Status = row["Status"] ?? (isResubmission ? Accepted : Granted),
+                Created = created,
+                Size = row["Size"] ?? "L",
+                LeaverCode = row["Leaver code"],
+                JoinerDate = row["Joiner date"],
+                Name = row.Blankable("Name")
+            });
+            return true;
+        }
+
+        var sheetPeriod = row.Required("Period", "Packaging");
+        Packaging.Add(new PackagingSubmission
+        {
+            Producer = producer,
+            Subsidiary = subsidiary,
+            Submitter = submitter,
+            File = file,
+            IsResubmission = isResubmission,
+            Status = row["Status"] ?? Accepted,
+            Created = created,
+            // H1, H2 and P0 are for the year before the run; anything else (e.g. 2024-P3) is used as written.
+            Period = sheetPeriod is "H1" or "H2" or "P0" ? $"{runYear - 1}-{sheetPeriod}" : sheetPeriod,
+            Size = row["Size"] ?? "L",
+            PackagingType = row["Type"] ?? "HH"
+        });
+        return true;
+    }
+
     public static string SubmitterId(string submitterName) =>
         new Guid(MD5.HashData(Encoding.UTF8.GetBytes(submitterName))).ToString();
 
     private static string DefaultName(int producer, int? subsidiary) =>
         subsidiary is null ? $"Producer {producer}" : $"Producer {producer} subsidiary {subsidiary}";
 
-    public async Task<IReadOnlyList<ProducerRecord>> Run(int relativeYear, DateTime? cutOff)
-    {
-        var service = new ProducerDataService(
-            new InMemoryDataSource(
-                Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(),
-                Packaging.Select(ToPom).ToList()),
-            new ProducerDataPipelineServices(
-                new AcceptedFileSelector(
-                    Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = LateSubmissionsAfterMonth, EnableFreeRiders = EnableFreeRiders }),
-                    NullLogger<AcceptedFileSelector>.Instance),
-                new ProducerObligationDeterminer(),
-                new PomEligibilityFilter(),
-                new OrganisationPeriodFlagsCalculator(),
-                new ProducerErrorDetector(),
-                new ProducerPomAligner()),
-            Mock.Of<ILoadTableRefresher>(),
-            Options.Create(new DataApiLoadOptions { Enabled = false }));
+    /// <summary>
+    ///     Stage 1 only: which registration and packaging files count, before anything else (size, a complete year,
+    ///     obligation, errors) is considered. Used by <see cref="FileSelectionTests" />.
+    /// </summary>
+    internal Task<SelectedFiles> SelectFiles(int relativeYear, DateTime? cutOff) =>
+        new FileSelectionStage(DataSource(relativeYear), NewSelector()).SelectFiles(relativeYear, EndOfCutOffDay(cutOff), CancellationToken.None);
 
-        // A run's cut-off is a date; CalculatorDataApiService passes it on as the very end of that day,
-        // so files created at any time on the cut-off date itself still count.
-        DateTimeOffset? cutOffDate = cutOff is { } d
+    /// <summary>
+    ///     Stage 2 only: what goes into the calculation, taking every submission as a file that counts. Used by
+    ///     <see cref="CalculatorRequirementsTests" />.
+    /// </summary>
+    internal CalculationInput BuildCalculationInput(int relativeYear) =>
+        NewCalculationInputBuilder().Build(
+            new SelectedFiles(Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(), Packaging.Select(ToPom).ToList()),
+            MaterialCodes());
+
+    /// <summary>
+    ///     Both stages in turn, from everything submitted to what goes into the calculation - as
+    ///     <see cref="ProducerDataService" /> runs them. Used by <see cref="EndToEndTests" />.
+    /// </summary>
+    internal async Task<CalculationInput> Run(int relativeYear, DateTime? cutOff) =>
+        NewCalculationInputBuilder().Build(await SelectFiles(relativeYear, cutOff), MaterialCodes());
+
+    private InMemoryDataSource DataSource(int relativeYear) =>
+        new(Registrations.Select(r => ToOrganisation(r, relativeYear)).ToList(), Packaging.Select(ToPom).ToList());
+
+    private static CalculationInputBuilder NewCalculationInputBuilder() =>
+        new(
+            new ProducerObligationDeterminer(),
+            new PomEligibilityFilter(),
+            new OrganisationPeriodFlagsCalculator(),
+            new ProducerErrorDetector(),
+            new ProducerPomAligner());
+
+    // Each packaging line's material is its file name (see remarks). The calculator only reports materials it's
+    // told about, so pass the file names as the list of materials.
+    private List<string> MaterialCodes() => Packaging.Select(p => p.File).Distinct().ToList();
+
+    private AcceptedFileSelector NewSelector() =>
+        new(
+            Options.Create(new CalculatorDataApiOptions { LateSubmissionsAfterMonth = LateSubmissionsAfterMonth, EnableFreeRiders = EnableFreeRiders }),
+            NullLogger<AcceptedFileSelector>.Instance);
+
+    // A run's cut-off is a date; CalculatorDataApiService passes it on as the very end of that day,
+    // so files created at any time on the cut-off date itself still count.
+    private static DateTimeOffset? EndOfCutOffDay(DateTime? cutOff) =>
+        cutOff is { } d
             ? new DateTimeOffset(DateTime.SpecifyKind(d.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc))
             : null;
-        // Each packaging line's material is its file name (see remarks). The calculator only reports materials it's
-        // told about, so pass the file names as the list of materials.
-        var materialCodes = Packaging.Select(p => p.File).Distinct().ToList();
-        return await service.GetProducerData(relativeYear, cutOffDate, materialCodes);
-    }
 
     private static PayCalOrganisation ToOrganisation(RegistrationSubmission r, int relativeYear) => new()
     {
