@@ -38,7 +38,6 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 this.mockBlobStorage.Object,
                 Mock.Of<IBackgroundTaskQueue>(),
                 Mock.Of<IRunClassificationValidator>(),
-                Mock.Of<ICalcRelativeYearRequestDtoDataValidator>(),
                 Mock.Of<IAvailableClassificationsService>());
         }
 

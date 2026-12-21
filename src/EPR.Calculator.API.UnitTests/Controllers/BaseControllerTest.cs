@@ -27,7 +27,6 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             this.LapcapDataController = new LapcapDataController(this.DbContext);
 
             var mockStorageService = new Mock<IBlobStorageService>();
-            var mockValidator = new Mock<ICalcRelativeYearRequestDtoDataValidator>();
             var mockBackgroundTaskQueue = new Mock<IBackgroundTaskQueue>();
 
             this.CalculatorController = new CalculatorController(
@@ -35,7 +34,6 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 mockStorageService.Object,
                 mockBackgroundTaskQueue.Object,
                 Mock.Of<IRunClassificationValidator>(),
-                mockValidator.Object,
                 Mock.Of<IAvailableClassificationsService>());
 
             this.DbContext.Material.RemoveRange(this.DbContext.Material.ToList());

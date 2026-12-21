@@ -475,116 +475,79 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         }
 
         [TestMethod]
-        public async Task ClassificationByRelativeYear_Returns_Options_For_Valid_RelativeYear()
+        public async Task GetAvailableClassifications_ReturnsOptionsAndOfficialRunsForTheRunsYear()
         {
             // Arrange
-            var relativeYear = new RelativeYear(2024);
-            var request = new CalcRelativeYearRequestDto { RunId = Random.Shared.Next(), RelativeYearValue = relativeYear.Value };
+            var run = AddCalculatorRun(RunClassification.None);
+            var officialRun = AddCalculatorRun(RunClassification.Initial);
 
             ImmutableHashSet<RunClassification> expectedClassifications =
             [
-                RunClassification.Initial,
+                RunClassification.Recalculation,
                 RunClassification.Test
             ];
 
-            var mockValidator = new Mock<ICalcRelativeYearRequestDtoDataValidator>();
-            mockValidator
-                .Setup(v => v.Validate(request, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new ValidationResultDto<ErrorDto> { IsInvalid = false });
-
             var mockAvailableClassificationsService = new Mock<IAvailableClassificationsService>();
             mockAvailableClassificationsService
-                .Setup(s => s.GetAvailableClassifications(request, It.IsAny<CancellationToken>()))
-                .ReturnsAsync([..expectedClassifications]);
+                .Setup(s => s.GetAvailableClassifications(It.Is<CalculatorRun>(r => r.Id == run.Id), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(expectedClassifications);
 
-            var controller = CreateCalculatorController(
-                validator: mockValidator.Object,
-                availableClassificationsService: mockAvailableClassificationsService.Object);
+            var controller = CreateCalculatorController(availableClassificationsService: mockAvailableClassificationsService.Object);
 
             // Act
-            var result = await controller.ClassificationByRelativeYear(request) as ObjectResult;
+            var result = await controller.GetAvailableClassifications(run.Id, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
             result.StatusCode.ShouldBe(StatusCodes.Status200OK);
             var response = result.Value as RelativeYearClassificationResponseDto;
             response.ShouldNotBeNull();
-            response.RelativeYear.ShouldBe(relativeYear);
+            response.RelativeYear.ShouldBe(new RelativeYear(2024));
             response.Classifications.ShouldBe(expectedClassifications);
+            response.ClassifiedRuns.Select(r => r.RunId).ShouldContain(officialRun.Id);
+            response.ClassifiedRuns.Select(r => r.RunId).ShouldNotContain(run.Id);
         }
 
         [TestMethod]
-        public async Task ClassificationByRelativeYear_Returns_BadRequest_When_Validation_Fails()
+        public async Task GetAvailableClassifications_ReturnsNotFound_WhenRunDoesNotExist()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto { RunId = Random.Shared.Next(), RelativeYearValue = 2025 };
-
-            var mockValidator = new Mock<ICalcRelativeYearRequestDtoDataValidator>();
-            mockValidator
-                .Setup(v => v.Validate(request, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new ValidationResultDto<ErrorDto>
-                {
-                    IsInvalid = true,
-                    Errors = new List<ErrorDto> { new() { Message = "Invalid relative year format." } },
-                });
-
-            var controller = CreateCalculatorController(validator: mockValidator.Object);
+            var controller = CreateCalculatorController();
 
             // Act
-            var result = await controller.ClassificationByRelativeYear(request) as ObjectResult;
+            var result = await controller.GetAvailableClassifications(999999, CancellationToken.None);
+
+            // Assert
+            result.ShouldBeOfType<NotFoundObjectResult>();
+        }
+
+        [TestMethod]
+        public async Task GetAvailableClassifications_ReturnsNotFound_WhenRunIsDeleted()
+        {
+            // Arrange
+            var run = AddCalculatorRun(RunClassification.Deleted);
+            var controller = CreateCalculatorController();
+
+            // Act
+            var result = await controller.GetAvailableClassifications(run.Id, CancellationToken.None);
+
+            // Assert
+            result.ShouldBeOfType<NotFoundObjectResult>();
+        }
+
+        [TestMethod]
+        public async Task GetAvailableClassifications_ReturnsUnprocessable_WhenCalculationHasNotCompleted()
+        {
+            // Arrange
+            var run = AddCalculatorRun(RunClassification.None, CalculationRunStatus.Errored);
+            var controller = CreateCalculatorController();
+
+            // Act
+            var result = await controller.GetAvailableClassifications(run.Id, CancellationToken.None) as ObjectResult;
 
             // Assert
             result.ShouldNotBeNull();
-            result.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
-            var errors = result.Value as List<ErrorDto>;
-            errors.ShouldNotBeNull();
-            errors[0].Message.ShouldBe("Invalid relative year format.");
-        }
-
-        [TestMethod]
-        public async Task ClassificationByRelativeYear_Returns_NotFound_When_No_Classifications()
-        {
-            // Arrange
-            var request = new CalcRelativeYearRequestDto { RunId = Random.Shared.Next(), RelativeYearValue = 2024 };
-
-            var mockValidator = new Mock<ICalcRelativeYearRequestDtoDataValidator>();
-            mockValidator
-                .Setup(v => v.Validate(request, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new ValidationResultDto<ErrorDto> { IsInvalid = false });
-
-            var mockAvailableClassificationsService = new Mock<IAvailableClassificationsService>();
-            mockAvailableClassificationsService
-                .Setup(s => s.GetAvailableClassifications(request, It.IsAny<CancellationToken>()))
-                .ReturnsAsync([]);
-
-            var controller = CreateCalculatorController(
-                validator: mockValidator.Object,
-                availableClassificationsService: mockAvailableClassificationsService.Object);
-
-            // Act
-            var result = await controller.ClassificationByRelativeYear(request) as ObjectResult;
-
-            // Assert
-            result.ShouldNotBeNull();
-            result.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
-            result.Value.ShouldBe(CommonResources.NoClassificationsFound);
-        }
-
-        [TestMethod]
-        public async Task ClassificationByRelativeYear_Throws_When_Validator_Throws()
-        {
-            // Arrange
-            var request = new CalcRelativeYearRequestDto { RunId = Random.Shared.Next(), RelativeYearValue = 2024 };
-
-            var mockValidator = new Mock<ICalcRelativeYearRequestDtoDataValidator>();
-            mockValidator
-                .Setup(v => v.Validate(request, It.IsAny<CancellationToken>()))
-                .Throws(new Exception());
-
-            var controller = CreateCalculatorController(validator: mockValidator.Object);
-
-            // Act & Assert
-            await Should.ThrowAsync<Exception>(async () => await controller.ClassificationByRelativeYear(request));
+            result.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
         }
 
         [TestMethod]
@@ -716,7 +679,6 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         }
 
         private CalculatorController CreateCalculatorController(
-            ICalcRelativeYearRequestDtoDataValidator? validator = null,
             IAvailableClassificationsService? availableClassificationsService = null,
             IRunClassificationValidator? runStatusValidator = null)
         {
@@ -725,14 +687,15 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 Mock.Of<IBlobStorageService>(),
                 Mock.Of<IBackgroundTaskQueue>(),
                 runStatusValidator ?? Mock.Of<IRunClassificationValidator>(),
-                validator ?? Mock.Of<ICalcRelativeYearRequestDtoDataValidator>(),
                 availableClassificationsService ?? Mock.Of<IAvailableClassificationsService>())
             {
                 ControllerContext = CreateAuthenticatedControllerContext(),
             };
         }
 
-        private CalculatorRun AddCalculatorRun(RunClassification classification)
+        private CalculatorRun AddCalculatorRun(
+            RunClassification classification,
+            CalculationRunStatus calculationRunStatus = CalculationRunStatus.Completed)
         {
             var run = new CalculatorRun
             {
@@ -741,6 +704,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
                 CreatedBy = "Test user",
                 CreatedAt = DateTime.UtcNow,
                 Classification = classification,
+                CalculationRunStatus = calculationRunStatus,
             };
             DbContext.CalculatorRuns.Add(run);
             DbContext.SaveChanges();

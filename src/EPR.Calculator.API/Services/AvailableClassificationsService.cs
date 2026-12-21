@@ -1,7 +1,8 @@
 using EPR.Calculator.API.Data;
+using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
+using EPR.Calculator.API.Data.Queries;
 using EPR.Calculator.API.Data.Utils;
-using EPR.Calculator.API.Dtos;
 using EPR.Calculator.API.Mappers;
 
 namespace EPR.Calculator.API.Services;
@@ -9,7 +10,7 @@ namespace EPR.Calculator.API.Services;
 public interface IAvailableClassificationsService
 {
     Task<ImmutableHashSet<RunClassification>> GetAvailableClassifications(
-        CalcRelativeYearRequestDto request,
+        CalculatorRun run,
         CancellationToken cancellationToken = default);
 }
 
@@ -18,10 +19,14 @@ public class AvailableClassificationsService(
 ) : IAvailableClassificationsService
 {
     public async Task<ImmutableHashSet<RunClassification>> GetAvailableClassifications(
-        CalcRelativeYearRequestDto request,
+        CalculatorRun run,
         CancellationToken cancellationToken = default)
     {
-        var (run, officialRuns) = await GetRuns(request, cancellationToken);
+        var officialRuns = await context.CalculatorRuns
+            .WhereOfficialForYear(run.RelativeYear)
+            .Where(r => r.Id != run.Id)
+            .Select(CalcRunMapper.ToDto)
+            .ToImmutableListAsync(cancellationToken);
 
         if (officialRuns.Count == 0)
         {
@@ -48,20 +53,5 @@ public class AvailableClassificationsService(
         [
             RunClassification.Test
         ];
-    }
-
-    private async Task<(CalculatorRunDto, ImmutableList<CalculatorRunDto>)> GetRuns(CalcRelativeYearRequestDto request, CancellationToken cancellationToken)
-    {
-        var runsForYear = await context.CalculatorRuns
-            .Where(run => run.RelativeYear == request.RelativeYearValue
-                          && (run.Id == request.RunId
-                              || run.Classification == RunClassification.Initial
-                              || run.Classification == RunClassification.Recalculation))
-            .Select(CalcRunMapper.ToDto)
-            .ToImmutableListAsync(cancellationToken);
-
-        var requestedRun = runsForYear.Single(r => r.RunId == request.RunId);
-        var otherRuns = runsForYear.Where(r => r.RunId != requestedRun.RunId).ToImmutableList();
-        return (requestedRun, otherRuns);
     }
 }
