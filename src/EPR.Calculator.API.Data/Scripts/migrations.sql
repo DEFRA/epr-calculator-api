@@ -131,7 +131,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240730085820_AddInitialMigration', N'10.0.11');
+    VALUES (N'20240730085820_AddInitialMigration', N'10.0.16');
 END;
 
 COMMIT;
@@ -197,7 +197,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240731130652_202407311405_UpdateTemplateMaster', N'10.0.11');
+    VALUES (N'20240731130652_202407311405_UpdateTemplateMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -250,7 +250,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240731135218_202407311451_UpdateTemplateMasterValues', N'10.0.11');
+    VALUES (N'20240731135218_202407311451_UpdateTemplateMasterValues', N'10.0.16');
 END;
 
 COMMIT;
@@ -333,7 +333,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240731140140_202407311501_UpdateTemplateMasterType', N'10.0.11');
+    VALUES (N'20240731140140_202407311501_UpdateTemplateMasterType', N'10.0.16');
 END;
 
 COMMIT;
@@ -423,7 +423,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240808120743_UpdateTemplateMaster', N'10.0.11');
+    VALUES (N'20240808120743_UpdateTemplateMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -478,7 +478,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240809123714_decimalPrecision', N'10.0.11');
+    VALUES (N'20240809123714_decimalPrecision', N'10.0.16');
 END;
 
 COMMIT;
@@ -568,7 +568,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240809131657_UpdateTemplateMasterData', N'10.0.11');
+    VALUES (N'20240809131657_UpdateTemplateMasterData', N'10.0.16');
 END;
 
 COMMIT;
@@ -593,7 +593,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240814103125_UpdateBadDebtInTemplateMaster', N'10.0.11');
+    VALUES (N'20240814103125_UpdateBadDebtInTemplateMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -664,7 +664,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240902153316_AddCalcRunTables', N'10.0.11');
+    VALUES (N'20240902153316_AddCalcRunTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -790,7 +790,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240905110503_LapcapData', N'10.0.11');
+    VALUES (N'20240905110503_LapcapData', N'10.0.16');
 END;
 
 COMMIT;
@@ -897,7 +897,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240905121521_LapcapDataSeed', N'10.0.11');
+    VALUES (N'20240905121521_LapcapDataSeed', N'10.0.16');
 END;
 
 COMMIT;
@@ -976,7 +976,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240909095829_LapcapRelationship', N'10.0.11');
+    VALUES (N'20240909095829_LapcapRelationship', N'10.0.16');
 END;
 
 COMMIT;
@@ -1009,7 +1009,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240924094510_DeleteLevyFromDefaultParamaterMaster', N'10.0.11');
+    VALUES (N'20240924094510_DeleteLevyFromDefaultParamaterMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -1050,7 +1050,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240924110427_AddCommunicationCostsDefaultParamaterMaster', N'10.0.11');
+    VALUES (N'20240924110427_AddCommunicationCostsDefaultParamaterMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -1071,7 +1071,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240924194409_UpdateLapcapDataMasterYearColumnName', N'10.0.11');
+    VALUES (N'20240924194409_UpdateLapcapDataMasterYearColumnName', N'10.0.16');
 END;
 
 COMMIT;
@@ -1348,7 +1348,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241004134649_CalcRunTables', N'10.0.11');
+    VALUES (N'20241004134649_CalcRunTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -1411,7 +1411,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241007082551_CalcRunMinorChanges', N'10.0.11');
+    VALUES (N'20241007082551_CalcRunMinorChanges', N'10.0.16');
 END;
 
 COMMIT;
@@ -1554,7 +1554,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241018110438_OrganisationAndPomChanges', N'10.0.11');
+    VALUES (N'20241018110438_OrganisationAndPomChanges', N'10.0.16');
 END;
 
 COMMIT;
@@ -1577,7 +1577,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241018130224_UpdateOtherMaterialsDefaultParameterMaster', N'10.0.11');
+    VALUES (N'20241018130224_UpdateOtherMaterialsDefaultParameterMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -1600,7 +1600,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241021102314_UpdateOtherMaterialsLateReportingTonnage', N'10.0.11');
+    VALUES (N'20241021102314_UpdateOtherMaterialsLateReportingTonnage', N'10.0.16');
 END;
 
 COMMIT;
@@ -1711,7 +1711,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241021110702_CalcRunPomAndOrganisationRemoveKeys', N'10.0.11');
+    VALUES (N'20241021110702_CalcRunPomAndOrganisationRemoveKeys', N'10.0.16');
 END;
 
 COMMIT;
@@ -1830,7 +1830,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241021130056_OrganisationIdAndSubsidaryIdNullable', N'10.0.11');
+    VALUES (N'20241021130056_OrganisationIdAndSubsidaryIdNullable', N'10.0.16');
 END;
 
 COMMIT;
@@ -1949,7 +1949,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241024125526_OrganisationIDToInt', N'10.0.11');
+    VALUES (N'20241024125526_OrganisationIDToInt', N'10.0.16');
 END;
 
 COMMIT;
@@ -2054,7 +2054,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241024134320_PackagingMaterialWeightToDouble', N'10.0.11');
+    VALUES (N'20241024134320_PackagingMaterialWeightToDouble', N'10.0.16');
 END;
 
 COMMIT;
@@ -2258,7 +2258,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241025140420_CalculationResultsTables', N'10.0.11');
+    VALUES (N'20241025140420_CalculationResultsTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -2321,7 +2321,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241028092305_CreateMasterDataForCalcResultsTables', N'10.0.11');
+    VALUES (N'20241028092305_CreateMasterDataForCalcResultsTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -2416,7 +2416,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241028114313_AddNewColumnSubmissionPeriodDescToPomAndOrganisationTables', N'10.0.11');
+    VALUES (N'20241028114313_AddNewColumnSubmissionPeriodDescToPomAndOrganisationTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -2487,7 +2487,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241029110303_AddNewColumnParameterFileNameToDefaultParamSettingMasterTable', N'10.0.11');
+    VALUES (N'20241029110303_AddNewColumnParameterFileNameToDefaultParamSettingMasterTable', N'10.0.16');
 END;
 
 COMMIT;
@@ -2558,7 +2558,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241104130025_AddNewColumnLapcapFileNameToLapcapDataMaster', N'10.0.11');
+    VALUES (N'20241104130025_AddNewColumnLapcapFileNameToLapcapDataMaster', N'10.0.16');
 END;
 
 COMMIT;
@@ -2585,7 +2585,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241114200611_RemoveCreateAtCalculatorRunClassification', N'10.0.11');
+    VALUES (N'20241114200611_RemoveCreateAtCalculatorRunClassification', N'10.0.16');
 END;
 
 COMMIT;
@@ -2609,7 +2609,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241114200729_UpdateOtherParamLapcap', N'10.0.11');
+    VALUES (N'20241114200729_UpdateOtherParamLapcap', N'10.0.16');
 END;
 
 COMMIT;
@@ -2636,7 +2636,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241115161403_AddPackagingTonnagePrecision', N'10.0.11');
+    VALUES (N'20241115161403_AddPackagingTonnagePrecision', N'10.0.16');
 END;
 
 COMMIT;
@@ -2729,7 +2729,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241120130054_LapCapNorthernIrelandRename', N'10.0.11');
+    VALUES (N'20241120130054_LapCapNorthernIrelandRename', N'10.0.16');
 END;
 
 COMMIT;
@@ -2755,7 +2755,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20241129145454_AddNewClassficationStatus', N'10.0.11');
+    VALUES (N'20241129145454_AddNewClassficationStatus', N'10.0.16');
 END;
 
 COMMIT;
@@ -2838,7 +2838,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250117164554_AllowNullSubmissionPeriodForPom', N'10.0.11');
+    VALUES (N'20250117164554_AllowNullSubmissionPeriodForPom', N'10.0.16');
 END;
 
 COMMIT;
@@ -2963,7 +2963,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250122092344_PomAndOrganisationProcedures', N'10.0.11');
+    VALUES (N'20250122092344_PomAndOrganisationProcedures', N'10.0.16');
 END;
 
 COMMIT;
@@ -2999,7 +2999,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250123134310_AddCalculatorRunCsvFileMetadata', N'10.0.11');
+    VALUES (N'20250123134310_AddCalculatorRunCsvFileMetadata', N'10.0.16');
 END;
 
 COMMIT;
@@ -3045,7 +3045,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250205150405_AddSubmissionPeriodLookup', N'10.0.11');
+    VALUES (N'20250205150405_AddSubmissionPeriodLookup', N'10.0.16');
 END;
 
 COMMIT;
@@ -3136,7 +3136,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250318112342_AddFinancialYearTable', N'10.0.11');
+    VALUES (N'20250318112342_AddFinancialYearTable', N'10.0.16');
 END;
 
 COMMIT;
@@ -3253,7 +3253,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250318130352_FinancialYearMigrations', N'10.0.11');
+    VALUES (N'20250318130352_FinancialYearMigrations', N'10.0.16');
 END;
 
 COMMIT;
@@ -3290,7 +3290,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250319095159_AddFinancialYearForeignKeys', N'10.0.11');
+    VALUES (N'20250319095159_AddFinancialYearForeignKeys', N'10.0.16');
 END;
 
 COMMIT;
@@ -3311,7 +3311,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250424155648_AddingHasBillingFileGeneratedColumn', N'10.0.11');
+    VALUES (N'20250424155648_AddingHasBillingFileGeneratedColumn', N'10.0.16');
 END;
 
 COMMIT;
@@ -3337,7 +3337,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250427142501_AddNewRunClassification', N'10.0.11');
+    VALUES (N'20250427142501_AddNewRunClassification', N'10.0.16');
 END;
 
 COMMIT;
@@ -3376,7 +3376,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250428101935_AddNewRunClassifications', N'10.0.11');
+    VALUES (N'20250428101935_AddNewRunClassifications', N'10.0.16');
 END;
 
 COMMIT;
@@ -3416,7 +3416,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250507155935_AddCalculatorRunBillingFileMetadataTable', N'10.0.11');
+    VALUES (N'20250507155935_AddCalculatorRunBillingFileMetadataTable', N'10.0.16');
 END;
 
 COMMIT;
@@ -3445,7 +3445,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250509113737_AddTradingName', N'10.0.11');
+    VALUES (N'20250509113737_AddTradingName', N'10.0.16');
 END;
 
 COMMIT;
@@ -3466,7 +3466,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250516101138_AddTradingNameToProducerDetail', N'10.0.11');
+    VALUES (N'20250516101138_AddTradingNameToProducerDetail', N'10.0.16');
 END;
 
 COMMIT;
@@ -3548,7 +3548,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250516101257_UpdateOrganisationSproc', N'10.0.11');
+    VALUES (N'20250516101257_UpdateOrganisationSproc', N'10.0.16');
 END;
 
 COMMIT;
@@ -3576,7 +3576,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250521145003_AddProducerInvoicedMaterialNetTonnage', N'10.0.11');
+    VALUES (N'20250521145003_AddProducerInvoicedMaterialNetTonnage', N'10.0.16');
 END;
 
 COMMIT;
@@ -3608,7 +3608,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250521145147_AddProducerDesignatedRunInvoiceInstruction', N'10.0.11');
+    VALUES (N'20250521145147_AddProducerDesignatedRunInvoiceInstruction', N'10.0.16');
 END;
 
 COMMIT;
@@ -3649,7 +3649,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250521145341_AddProducerResultFileSuggestedBillingInstruction', N'10.0.11');
+    VALUES (N'20250521145341_AddProducerResultFileSuggestedBillingInstruction', N'10.0.16');
 END;
 
 COMMIT;
@@ -3726,7 +3726,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250522093001_AddProducerDesignatedRunHistoryRelationships', N'10.0.11');
+    VALUES (N'20250522093001_AddProducerDesignatedRunHistoryRelationships', N'10.0.16');
 END;
 
 COMMIT;
@@ -3747,7 +3747,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250620144219_AddNewColumnIsBillingFileGenerating', N'10.0.11');
+    VALUES (N'20250620144219_AddNewColumnIsBillingFileGenerating', N'10.0.16');
 END;
 
 COMMIT;
@@ -3774,7 +3774,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250709123908_RemoveColumnHasBillingFileGenerated', N'10.0.11');
+    VALUES (N'20250709123908_RemoveColumnHasBillingFileGenerated', N'10.0.16');
 END;
 
 COMMIT;
@@ -3837,7 +3837,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250717154431_DeleteFinancialYearsData', N'10.0.11');
+    VALUES (N'20250717154431_DeleteFinancialYearsData', N'10.0.16');
 END;
 
 COMMIT;
@@ -3865,7 +3865,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250721090348_AddNewPostInitialStatuses', N'10.0.11');
+    VALUES (N'20250721090348_AddNewPostInitialStatuses', N'10.0.16');
 END;
 
 COMMIT;
@@ -3917,7 +3917,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250721154526_AddFunctionGetInvoiceAmount', N'10.0.11');
+    VALUES (N'20250721154526_AddFunctionGetInvoiceAmount', N'10.0.16');
 END;
 
 COMMIT;
@@ -3972,7 +3972,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250721161113_GetCurrentYearInvoicedTotalAfterThisRun', N'10.0.11');
+    VALUES (N'20250721161113_GetCurrentYearInvoicedTotalAfterThisRun', N'10.0.16');
 END;
 
 COMMIT;
@@ -4023,7 +4023,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250721161345_GetOutstandingBalance', N'10.0.11');
+    VALUES (N'20250721161345_GetOutstandingBalance', N'10.0.16');
 END;
 
 COMMIT;
@@ -4134,7 +4134,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250721161415_GetInvoiceDetailsAtProducerLevel', N'10.0.11');
+    VALUES (N'20250721161415_GetInvoiceDetailsAtProducerLevel', N'10.0.16');
 END;
 
 COMMIT;
@@ -4155,7 +4155,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250723131102_MarkInitialRunsAsDeleted', N'10.0.11');
+    VALUES (N'20250723131102_MarkInitialRunsAsDeleted', N'10.0.16');
 END;
 
 COMMIT;
@@ -4182,7 +4182,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250723132540_UpdateInvoiceNetTonnageColumnPrecision', N'10.0.11');
+    VALUES (N'20250723132540_UpdateInvoiceNetTonnageColumnPrecision', N'10.0.16');
 END;
 
 COMMIT;
@@ -4260,7 +4260,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250723143822_AddFinancialYears', N'10.0.11');
+    VALUES (N'20250723143822_AddFinancialYears', N'10.0.16');
 END;
 
 COMMIT;
@@ -4287,7 +4287,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250724153138_UpdateNetTonnagePrecision', N'10.0.11');
+    VALUES (N'20250724153138_UpdateNetTonnagePrecision', N'10.0.16');
 END;
 
 COMMIT;
@@ -4398,7 +4398,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250725133129_AlterInsertInvoiceDetails', N'10.0.11');
+    VALUES (N'20250725133129_AlterInsertInvoiceDetails', N'10.0.16');
 END;
 
 COMMIT;
@@ -4509,7 +4509,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250728083102_UpdateBillingInstructionId', N'10.0.11');
+    VALUES (N'20250728083102_UpdateBillingInstructionId', N'10.0.16');
 END;
 
 COMMIT;
@@ -4595,7 +4595,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250814125052_AlterCreateRunPomProcedure', N'10.0.11');
+    VALUES (N'20250814125052_AlterCreateRunPomProcedure', N'10.0.16');
 END;
 
 COMMIT;
@@ -4672,7 +4672,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250814130248_AlterCreateRunOrganisationProcedure', N'10.0.11');
+    VALUES (N'20250814130248_AlterCreateRunOrganisationProcedure', N'10.0.16');
 END;
 
 COMMIT;
@@ -4701,7 +4701,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250815134048_AddProducerIdIndex', N'10.0.11');
+    VALUES (N'20250815134048_AddProducerIdIndex', N'10.0.16');
 END;
 
 COMMIT;
@@ -4742,7 +4742,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250909091510_UpdateProducerSuggestedBilling', N'10.0.11');
+    VALUES (N'20250909091510_UpdateProducerSuggestedBilling', N'10.0.16');
 END;
 
 COMMIT;
@@ -4755,7 +4755,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250911160340_CorrectMigration', N'10.0.11');
+    VALUES (N'20250911160340_CorrectMigration', N'10.0.16');
 END;
 
 COMMIT;
@@ -4814,7 +4814,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251003125307_AlterGetCurrentYearInvoicedTotalAfterThisRunFunction', N'10.0.11');
+    VALUES (N'20251003125307_AlterGetCurrentYearInvoicedTotalAfterThisRunFunction', N'10.0.16');
 END;
 
 COMMIT;
@@ -4884,7 +4884,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251023100303_AddErrorTables', N'10.0.11');
+    VALUES (N'20251023100303_AddErrorTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -4937,7 +4937,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251023123530_AddNonClusteredIndexes', N'10.0.11');
+    VALUES (N'20251023123530_AddNonClusteredIndexes', N'10.0.16');
 END;
 
 COMMIT;
@@ -4979,7 +4979,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251024094126_AddErrorTypesReferenceData', N'10.0.11');
+    VALUES (N'20251024094126_AddErrorTypesReferenceData', N'10.0.16');
 END;
 
 COMMIT;
@@ -5015,7 +5015,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251029132348_UpdateErrorTypesSeedDataReplaceUnknownType', N'10.0.11');
+    VALUES (N'20251029132348_UpdateErrorTypesSeedDataReplaceUnknownType', N'10.0.16');
 END;
 
 COMMIT;
@@ -5050,7 +5050,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251031131142_RemoveErrorTypeDescriptionColumnAndSeedData', N'10.0.11');
+    VALUES (N'20251031131142_RemoveErrorTypeDescriptionColumnAndSeedData', N'10.0.16');
 END;
 
 COMMIT;
@@ -5111,7 +5111,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251117125358_AddSubmitterIdObligationStatusInPOMandOrg', N'10.0.11');
+    VALUES (N'20251117125358_AddSubmitterIdObligationStatusInPOMandOrg', N'10.0.16');
 END;
 
 COMMIT;
@@ -5245,7 +5245,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251117130042_ModifyCreateRunOrgAndCreateRunPOMSprocs', N'10.0.11');
+    VALUES (N'20251117130042_ModifyCreateRunOrgAndCreateRunPOMSprocs', N'10.0.16');
 END;
 
 COMMIT;
@@ -5482,7 +5482,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251204164331_AddColumnsToOrgDetailAndModifySproc', N'10.0.11');
+    VALUES (N'20251204164331_AddColumnsToOrgDetailAndModifySproc', N'10.0.16');
 END;
 
 COMMIT;
@@ -5519,7 +5519,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251209101514_GrantPermissions', N'10.0.11');
+    VALUES (N'20251209101514_GrantPermissions', N'10.0.16');
 END;
 
 COMMIT;
@@ -5578,7 +5578,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251209164843_AmendErrorReport', N'10.0.11');
+    VALUES (N'20251209164843_AmendErrorReport', N'10.0.16');
 END;
 
 COMMIT;
@@ -5688,7 +5688,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251217120330_JoinerLeaverDatesOrg', N'10.0.11');
+    VALUES (N'20251217120330_JoinerLeaverDatesOrg', N'10.0.16');
 END;
 
 COMMIT;
@@ -5785,7 +5785,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260107144455_AddFutureSubmissionPeriods', N'10.0.11');
+    VALUES (N'20260107144455_AddFutureSubmissionPeriods', N'10.0.16');
 END;
 
 COMMIT;
@@ -5857,7 +5857,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260218155412_UpdateGetCurrentYearInvoicedTotalAfterThisRun', N'10.0.11');
+    VALUES (N'20260218155412_UpdateGetCurrentYearInvoicedTotalAfterThisRun', N'10.0.16');
 END;
 
 COMMIT;
@@ -5918,7 +5918,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260220163836_RemoveStoredProcsAndFuncs', N'10.0.11');
+    VALUES (N'20260220163836_RemoveStoredProcsAndFuncs', N'10.0.16');
 END;
 
 COMMIT;
@@ -6279,7 +6279,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260224105304_UseRelativeYear', N'10.0.11');
+    VALUES (N'20260224105304_UseRelativeYear', N'10.0.16');
 END;
 
 COMMIT;
@@ -6353,7 +6353,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260303000000_FixRecreatePomOrgDataTables', N'10.0.11');
+    VALUES (N'20260303000000_FixRecreatePomOrgDataTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -6505,7 +6505,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260311141533_AddModulationDefaultParameters', N'10.0.11');
+    VALUES (N'20260311141533_AddModulationDefaultParameters', N'10.0.16');
 END;
 
 COMMIT;
@@ -6598,7 +6598,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260316112551_AddModulationFields', N'10.0.11');
+    VALUES (N'20260316112551_AddModulationFields', N'10.0.16');
 END;
 
 COMMIT;
@@ -6643,7 +6643,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260319164244_AddHasH1AndHasH2OrganisationData', N'10.0.11');
+    VALUES (N'20260319164244_AddHasH1AndHasH2OrganisationData', N'10.0.16');
 END;
 
 COMMIT;
@@ -6704,7 +6704,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260401135019_AddSubmissionPeriodProducerReportedMaterialAndProjectedTable', N'10.0.11');
+    VALUES (N'20260401135019_AddSubmissionPeriodProducerReportedMaterialAndProjectedTable', N'10.0.16');
 END;
 
 COMMIT;
@@ -6877,7 +6877,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260416083412_RemoveUnsupportedRelativeYears', N'10.0.11');
+    VALUES (N'20260416083412_RemoveUnsupportedRelativeYears', N'10.0.16');
 END;
 
 COMMIT;
@@ -7137,7 +7137,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260602101250_AddTransformTables', N'10.0.11');
+    VALUES (N'20260602101250_AddTransformTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -7335,7 +7335,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260603161538_BillingRunStatus', N'10.0.11');
+    VALUES (N'20260603161538_BillingRunStatus', N'10.0.16');
 END;
 
 COMMIT;
@@ -7432,7 +7432,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260604163323_AmendTransformProjectedH1', N'10.0.11');
+    VALUES (N'20260604163323_AmendTransformProjectedH1', N'10.0.16');
 END;
 
 COMMIT;
@@ -7765,7 +7765,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260608135126_AllowNegativeLapCap', N'10.0.11');
+    VALUES (N'20260608135126_AllowNegativeLapCap', N'10.0.16');
 END;
 
 COMMIT;
@@ -7810,7 +7810,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260616144420_AddActiveDefaultParameterAndLapcapConstraint', N'10.0.11');
+    VALUES (N'20260616144420_AddActiveDefaultParameterAndLapcapConstraint', N'10.0.16');
 END;
 
 COMMIT;
@@ -7877,7 +7877,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260715154551_AddCutOffDateDefaultParameter', N'10.0.11');
+    VALUES (N'20260715154551_AddCutOffDateDefaultParameter', N'10.0.16');
 END;
 
 COMMIT;
@@ -7949,7 +7949,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260716130437_AddProducerFeeTables', N'10.0.11');
+    VALUES (N'20260716130437_AddProducerFeeTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -8015,7 +8015,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260717111524_AddModulationAndSmcw', N'10.0.11');
+    VALUES (N'20260717111524_AddModulationAndSmcw', N'10.0.16');
 END;
 
 COMMIT;
@@ -8127,7 +8127,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260722145707_AddCostDataAndCancelledProducerTables', N'10.0.11');
+    VALUES (N'20260722145707_AddCostDataAndCancelledProducerTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -8170,7 +8170,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260810155245_UpdateMaterialName', N'10.0.11');
+    VALUES (N'20260810155245_UpdateMaterialName', N'10.0.16');
 END;
 
 COMMIT;
@@ -8330,7 +8330,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260917104423_RemoveFinalRunClassifications', N'10.0.11');
+    VALUES (N'20260917104423_RemoveFinalRunClassifications', N'10.0.16');
 END;
 
 COMMIT;
@@ -8463,7 +8463,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260928111801_UpdateHistoricRunData', N'10.0.11');
+    VALUES (N'20260928111801_UpdateHistoricRunData', N'10.0.16');
 END;
 
 COMMIT;
@@ -8564,7 +8564,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261026125521_AddDisplayOrderToMaterial', N'10.0.11');
+    VALUES (N'20261026125521_AddDisplayOrderToMaterial', N'10.0.16');
 END;
 
 COMMIT;
@@ -8784,7 +8784,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261027000000_SplitRunClassification', N'10.0.11');
+    VALUES (N'20261027000000_SplitRunClassification', N'10.0.16');
 END;
 
 COMMIT;
@@ -9116,7 +9116,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102000000_DataApiSchemaChanges', N'10.0.11');
+    VALUES (N'20261102000000_DataApiSchemaChanges', N'10.0.16');
 END;
 
 COMMIT;
@@ -9153,7 +9153,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261103000000_AddOrganisationSizeToDataApiLoadTables', N'10.0.11');
+    VALUES (N'20261103000000_AddOrganisationSizeToDataApiLoadTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -9182,7 +9182,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261104000000_NullableRegulatorStatusOnDataApiLoadTables', N'10.0.11');
+    VALUES (N'20261104000000_NullableRegulatorStatusOnDataApiLoadTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -9222,7 +9222,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261105000000_AddTruncateProceduresForDataApiLoadTables', N'10.0.11');
+    VALUES (N'20261105000000_AddTruncateProceduresForDataApiLoadTables', N'10.0.16');
 END;
 
 COMMIT;
@@ -9283,7 +9283,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261210134732_AddUniqueIndexToCsvFileMetadata', N'10.0.11');
+    VALUES (N'20261210134732_AddUniqueIndexToCsvFileMetadata', N'10.0.16');
 END;
 
 COMMIT;
@@ -9312,7 +9312,109 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex', N'10.0.11');
+    VALUES (N'20261214151743_IncludeDecisionsInSuggestedBillingInstructionRunIndex', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    ALTER TABLE [calculator_run_csvfile_metadata] ADD [file_type] varchar(50) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+
+                    EXEC(N'
+                        UPDATE csv
+                        SET file_type = CASE
+                            WHEN csv.filename LIKE ''%[_]Billing File[_]%''
+                              OR EXISTS (
+                                SELECT 1
+                                FROM calculator_run_billing_file_metadata billing
+                                WHERE billing.calculator_run_id = csv.calculator_run_id
+                                  AND billing.billing_csv_filename = csv.filename
+                            ) THEN ''Billing''
+                            ELSE ''Results''
+                        END
+                        FROM calculator_run_csvfile_metadata csv;
+                    ');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    DECLARE @var64 nvarchar(max);
+    SELECT @var64 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[calculator_run_csvfile_metadata]') AND [c].[name] = N'file_type');
+    IF @var64 IS NOT NULL EXEC(N'ALTER TABLE [calculator_run_csvfile_metadata] DROP CONSTRAINT ' + @var64 + ';');
+    ALTER TABLE [calculator_run_csvfile_metadata] ALTER COLUMN [file_type] varchar(50) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_calculator_run_csvfile_metadata_calculator_run_id_results] ON [calculator_run_csvfile_metadata] ([calculator_run_id]) WHERE [file_type] = ''Results''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216115212_AddFileTypeToCsvFileMetadata'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216115212_AddFileTypeToCsvFileMetadata', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [calculator_run] ADD [is_active_run] AS CAST(CASE WHEN [calculation_run_status] IN (''None'', ''Started'') THEN 1 ELSE 0 END AS bit) PERSISTED');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_calculator_run_name] ON [calculator_run] ([name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_calculator_run_one_active] ON [calculator_run] ([is_active_run]) WHERE [calculation_run_status] IN (''None'', ''Started'')');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216145819_AddCalculatorRunConcurrencyConstraints'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216145819_AddCalculatorRunConcurrencyConstraints', N'10.0.16');
 END;
 
 COMMIT;

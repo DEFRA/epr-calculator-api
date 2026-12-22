@@ -6,6 +6,7 @@ using EPR.Calculator.API.BackgroundService.Options;
 using EPR.Calculator.API.BackgroundService.Services;
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
+using EPR.Calculator.API.Data.DataTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -66,7 +67,8 @@ public class BillingFileGenerator(
         {
             BlobUri = csvBlobUri,
             CalculatorRunId = runContext.RunId,
-            FileName = csvFilename
+            FileName = csvFilename,
+            FileType = CsvFileType.Billing
         };
     }
 

@@ -1,6 +1,7 @@
 using EPR.Calculator.API.Controllers;
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
+using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -123,6 +124,7 @@ public class BillingFileControllerTests
         {
             CalculatorRunId = runId,
             FileName = csvFilename,
+            FileType = CsvFileType.Billing,
             BlobUri = $"https://example.com/{csvFilename}",
         });
         context.SaveChanges();

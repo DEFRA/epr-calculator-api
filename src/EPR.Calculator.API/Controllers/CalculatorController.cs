@@ -39,17 +39,8 @@ public class CalculatorController(
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Create([FromBody] CreateCalculatorRunDto request)
     {
-        // Runs are queued as None, until the background service starts processing them
-        var isCalcAlreadyRunning = await dbContext.CalculatorRuns
-            .AnyAsync(run => run.CalculationRunStatus == CalculationRunStatus.None
-                             || run.CalculationRunStatus == CalculationRunStatus.Started);
-        if (isCalcAlreadyRunning)
-        {
-            return new ObjectResult(new { Message = CommonResources.CalculationAlreadyRunning })
-            {
-                StatusCode = StatusCodes.Status422UnprocessableEntity
-            };
-        }
+        if (await IsCalculationUnderwayAsync())
+            return CalculationAlreadyRunning();
 
         var relativeYear = await dbContext.FindRelativeYearAsync(request.RelativeYear.Value);
 
@@ -67,12 +58,7 @@ public class CalculatorController(
             return new ObjectResult(dataPreCheckMessage) { StatusCode = StatusCodes.Status424FailedDependency };
 
         if (!ValidateCalculatorRunName(request.CalculatorRunName, out var errorMessage))
-        {
-            return new ObjectResult(errorMessage)
-            {
-                StatusCode = StatusCodes.Status400BadRequest
-            };
-        }
+            return InvalidCalculatorRunName(errorMessage);
 
         // Get active default parameter settings master
         var activeDefaultParameterSettingsMaster = await dbContext.DefaultParameterSettings
@@ -96,23 +82,21 @@ public class CalculatorController(
             LapcapDataMasterId = activeLapcapDataMaster.Id
         };
 
-        using (var transaction = await dbContext.Database.BeginTransactionAsync())
+        try
         {
-            try
-            {
-                // Save calculator run details to the database
-                await dbContext.CalculatorRuns.AddAsync(calculatorRun);
-                await dbContext.SaveChangesAsync();
+            await SaveNewCalculatorRunAsync(calculatorRun);
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent request (e.g. a double click) got there first, so the unique indexes on calculator_run
+            // rejected this one: one for an underway run, one for the name
+            if (await IsCalculationUnderwayAsync())
+                return CalculationAlreadyRunning();
 
-                // All good, commit transaction
-                await transaction.CommitAsync();
-            }
-            catch (Exception)
-            {
-                // Error, rollback transaction
-                await transaction.RollbackAsync();
-                throw;
-            }
+            if (!ValidateCalculatorRunName(request.CalculatorRunName, out errorMessage))
+                return InvalidCalculatorRunName(errorMessage);
+
+            throw;
         }
 
         // Setup message
@@ -192,7 +176,7 @@ public class CalculatorController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IResult> DownloadResultFile(int runId)
     {
-        var csvFileMetadata = await dbContext.CalculatorRunCsvFileMetadata.SingleOrDefaultAsync(metadata => metadata.CalculatorRunId == runId && metadata.FileName != null && metadata.FileName.Contains("_Results"));
+        var csvFileMetadata = await dbContext.CalculatorRunCsvFileMetadata.SingleOrDefaultAsync(metadata => metadata.CalculatorRunId == runId && metadata.FileType == CsvFileType.Results);
 
         if (csvFileMetadata == null)
             return Results.NotFound(string.Format(CommonResources.NoCSVFileFound, runId));
@@ -314,9 +298,49 @@ public class CalculatorController(
         if (int.TryParse(runName, out _))
             errorMessage = string.Format(CommonResources.CalculatorRunNameNotNumber);
 
-        if (dbContext.CalculatorRuns.Any(run => EF.Functions.Like(run.Name, runName)))
+        // Equality rather than LIKE, so the name is compared literally. It's case-insensitive as the database's collation
+        // is, consistent with the unique index on calculator_run.name.
+        if (dbContext.CalculatorRuns.Any(run => run.Name == runName))
             errorMessage = string.Format(CommonResources.CalculatorRunNameExists, runName);
 
         return errorMessage == null;
     }
+
+    /// <summary>
+    ///     Is a calculation run underway? Runs are queued as None, until the background service starts processing them.
+    /// </summary>
+    private Task<bool> IsCalculationUnderwayAsync() =>
+        dbContext.CalculatorRuns
+            .AnyAsync(run => run.CalculationRunStatus == CalculationRunStatus.None
+                             || run.CalculationRunStatus == CalculationRunStatus.Started);
+
+    private async Task SaveNewCalculatorRunAsync(CalculatorRun calculatorRun)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+
+        try
+        {
+            await dbContext.CalculatorRuns.AddAsync(calculatorRun);
+            await dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            dbContext.Entry(calculatorRun).State = EntityState.Detached;
+            throw;
+        }
+    }
+
+    private static ObjectResult CalculationAlreadyRunning() =>
+        new(new { Message = CommonResources.CalculationAlreadyRunning })
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity
+        };
+
+    private static ObjectResult InvalidCalculatorRunName(string errorMessage) =>
+        new(errorMessage)
+        {
+            StatusCode = StatusCodes.Status400BadRequest
+        };
 }
