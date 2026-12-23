@@ -300,6 +300,21 @@ public class RunClassificationValidatorTests
         result.IsInvalid.ShouldBeFalse();
     }
 
+    [TestMethod]
+    public async Task ValidateAsync_ReturnsValid_WhenDesignatingInitial_AndTheYearsInitialRunWasDeleted()
+    {
+        // Arrange
+        dbContext.CalculatorRuns.Add(CreateRun(2, RunClassification.Deleted, Year));
+        dbContext.SaveChanges();
+        var run = CreateRun(1, RunClassification.None, Year);
+
+        // Act
+        var result = await validator.ValidateAsync(run, RunClassification.Initial, CancellationToken.None);
+
+        // Assert
+        result.IsInvalid.ShouldBeFalse();
+    }
+
     private static CalculatorRun CreateRun(
         int id,
         RunClassification classification,

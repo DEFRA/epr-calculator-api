@@ -69,6 +69,26 @@ namespace EPR.Calculator.API.UnitTests.Services
         }
 
         [TestMethod]
+        public async Task ReturnsInitialAndTestRun_WhenTheOnlyOtherRunInYearWasDeleted()
+        {
+            // Arrange
+            var request = new CalcRelativeYearRequestDto
+            {
+                RunId = 1,
+                RelativeYearValue = 2024,
+            };
+
+            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            AddRunToDb(RunClassification.Deleted, requestId: 2, isComplete: false);
+
+            // Act
+            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+
+            // Assert
+            result.ShouldBe([RunClassification.Test, RunClassification.Initial]);
+        }
+
+        [TestMethod]
         public async Task ReturnsTestRun_WhenOnlyDesignatedNotComplete()
         {
             // Arrange
