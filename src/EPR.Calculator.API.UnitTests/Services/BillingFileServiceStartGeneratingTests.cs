@@ -67,6 +67,35 @@ namespace EPR.Calculator.API.UnitTests.Services
         }
 
         [TestMethod]
+        public async Task ReturnsOk_WhenOnlyCancellationsAreAccepted()
+        {
+            // Arrange - a billing file of only cancellations still has to reach the FSS
+            await SeedRunAsync(billingInstructions: [CreateInstruction(1, "Cancel", "Accepted"), CreateInstruction(2, "Delta", "Rejected")]);
+
+            // Act
+            var result = await this.service.StartGeneratingBillingFileAsync(RunId, CancellationToken.None);
+
+            // Assert
+            Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        }
+
+        [TestMethod]
+        public async Task ReturnsUnprocessable_AndDoesNotClaimRun_WhenNoInstructionIsAccepted()
+        {
+            // Arrange
+            await SeedRunAsync(billingInstructions: [CreateInstruction(1, "Initial", "Rejected"), CreateInstruction(2, "-", null)]);
+            await SeedRunAsync(runId: 2);
+
+            // Act
+            var result = await this.service.StartGeneratingBillingFileAsync(RunId, CancellationToken.None);
+
+            // Assert
+            Assert.AreEqual(HttpStatusCode.UnprocessableContent, result.StatusCode);
+            Assert.AreEqual(CommonResources.NoAcceptedBillingInstructions, result.Message);
+            Assert.AreEqual(BillingRunStatus.None, (await GetRunAsync()).BillingRunStatus);
+        }
+
+        [TestMethod]
         public async Task OnlyFirstRequestClaimsRun_WhenRequestedTwice()
         {
             // Arrange
@@ -177,25 +206,35 @@ namespace EPR.Calculator.API.UnitTests.Services
             RunClassification classification = RunClassification.Initial,
             BillingRunStatus billingRunStatus = BillingRunStatus.None,
             DateTime? billingRunStartedAt = null,
-            bool isBillingFileShared = false)
+            bool isBillingFileShared = false,
+            int runId = RunId,
+            ProducerResultFileSuggestedBillingInstruction[]? billingInstructions = null)
         {
             if (!await this.dbContext.CalculatorRunRelativeYears.AnyAsync())
                 this.dbContext.CalculatorRunRelativeYears.Add(new CalculatorRunRelativeYear { Value = new RelativeYear(2024) });
 
-            this.dbContext.CalculatorRuns.Add(new CalculatorRun
+            var run = new CalculatorRun
             {
-                Id = RunId,
-                Name = $"Run {RunId}",
+                Id = runId,
+                Name = $"Run {runId}",
                 RelativeYear = new RelativeYear(2024),
                 Classification = classification,
                 BillingRunStatus = billingRunStatus,
                 BillingRunStartedAt = billingRunStartedAt,
                 IsBillingFileShared = isBillingFileShared,
-            });
+            };
+
+            foreach (var instruction in billingInstructions ?? [CreateInstruction(1, "Initial", "Accepted")])
+                run.ProducerResultFileSuggestedBillingInstruction.Add(instruction);
+
+            this.dbContext.CalculatorRuns.Add(run);
 
             await this.dbContext.SaveChangesAsync();
             this.dbContext.ChangeTracker.Clear();
         }
+
+        private static ProducerResultFileSuggestedBillingInstruction CreateInstruction(int producerId, string suggested, string? acceptReject) =>
+            new() { ProducerId = producerId, SuggestedBillingInstruction = suggested, BillingInstructionAcceptReject = acceptReject };
 
         private Task<CalculatorRun> GetRunAsync() =>
             this.dbContext.CalculatorRuns.AsNoTracking().SingleAsync(r => r.Id == RunId);
