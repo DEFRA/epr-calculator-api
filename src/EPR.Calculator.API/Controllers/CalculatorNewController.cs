@@ -128,8 +128,9 @@ public class CalculatorNewController(
         (from, to) switch
         {
             (RunClassification.Initial or RunClassification.Recalculation, RunClassification.None or RunClassification.Test) => true,
-            // A Test run made by removing a classification can still hold decisions from when it was official
-            (RunClassification.Test, RunClassification.None or RunClassification.Initial or RunClassification.Recalculation) => true,
+            // An Unclassified or Test run can still hold decisions from when it was official
+            (RunClassification.None or RunClassification.Test, RunClassification.Initial or RunClassification.Recalculation) => true,
+            (RunClassification.Test, RunClassification.None) => true,
             _ => false,
         };
 }

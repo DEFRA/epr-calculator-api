@@ -178,9 +178,10 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         [DataRow(RunClassification.Test, RunClassification.Initial, true)]
         [DataRow(RunClassification.Test, RunClassification.Recalculation, true)]
         [DataRow(RunClassification.Test, RunClassification.Deleted, false)]
-        [DataRow(RunClassification.None, RunClassification.Initial, false)]
+        [DataRow(RunClassification.None, RunClassification.Initial, true)]
+        [DataRow(RunClassification.None, RunClassification.Recalculation, true)]
         [DataRow(RunClassification.Initial, RunClassification.Deleted, false)]
-        public async Task PutCalculatorRunStatus_ResetsBilling_WhenAnOfficialRunBecomesUnclassifiedOrTest_OrATestRunChanges(
+        public async Task PutCalculatorRunStatus_ResetsBilling_OnlyForChangesThatCanLeaveDecisionsBehind(
             RunClassification from, RunClassification to, bool resets)
         {
             // Arrange
