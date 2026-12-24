@@ -10,6 +10,7 @@ public interface IBlobStorageService
     Task<Stream?> OpenResultCsvStream(string filename, CancellationToken cancellationToken = default);
     Task<Stream?> OpenBillingCsvStream(string filename, CancellationToken cancellationToken = default);
     Task<bool> MoveBillingJsonToFss(string filename, CancellationToken cancellationToken = default);
+    Task DeleteBillingFiles(IEnumerable<string> csvFilenames, IEnumerable<string> jsonFilenames, CancellationToken cancellationToken = default);
 }
 
 public class BlobStorageService : IBlobStorageService
@@ -41,6 +42,15 @@ public class BlobStorageService : IBlobStorageService
 
     public Task<bool> MoveBillingJsonToFss(string filename, CancellationToken cancellationToken = default) =>
         MoveBlob(billingJsonContainer, fssContainer, filename, cancellationToken);
+
+    public async Task DeleteBillingFiles(IEnumerable<string> csvFilenames, IEnumerable<string> jsonFilenames, CancellationToken cancellationToken = default)
+    {
+        foreach (var csvFilename in csvFilenames.Distinct())
+            await TryDeleteBlob(billingCsvContainer, csvFilename, cancellationToken);
+
+        foreach (var jsonFilename in jsonFilenames.Distinct())
+            await TryDeleteBlob(billingJsonContainer, jsonFilename, cancellationToken);
+    }
 
     private static async Task<Stream?> OpenBlobStream(BlobContainerClient container, string blobName, CancellationToken cancellationToken)
     {
@@ -85,6 +95,18 @@ public class BlobStorageService : IBlobStorageService
         {
             logger.LogError(ex, "Unable to copy blob {BlobName} ({ErrorCode}) from {SourceContainer} -> {DestinationContainer}", blobName, ex.ErrorCode, source.Name, destination.Name);
             return false;
+        }
+    }
+
+    private async Task TryDeleteBlob(BlobContainerClient container, string blobName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await DeleteBlob(container, blobName, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Unable to delete blob {BlobName} from {SourceContainer}", blobName, container.Name);
         }
     }
 

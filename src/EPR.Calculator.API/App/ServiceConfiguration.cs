@@ -93,7 +93,6 @@ public static class ServiceConfiguration
             services.Configure<MvcOptions>(options =>
                 options.Filters.Add<FluentValidationActionFilter>());
 
-            services.AddScoped<ICalcRelativeYearRequestDtoDataValidator, CalcRelativeYearRequestDtoDataValidator>();
             services.AddScoped<IRunClassificationValidator, RunClassificationValidator>();
 
             return services;

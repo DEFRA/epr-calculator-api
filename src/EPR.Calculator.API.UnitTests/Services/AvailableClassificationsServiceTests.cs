@@ -1,7 +1,6 @@
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
-using EPR.Calculator.API.Dtos;
 using EPR.Calculator.API.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,16 +52,12 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsInitialAndTestRun_WhenNoOtherRunsInYear()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 1,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 1;
 
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test, RunClassification.Initial]);
@@ -72,17 +67,13 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsTestRun_WhenOnlyDesignatedNotComplete()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 99,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 99;
 
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: false);
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test]);
@@ -92,19 +83,15 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsInterimFinalFinalRecalcTest_WhenHasInitialRunCompleted()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 999,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 999;
 
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: true);
 
             await Task.Delay(3, TestContext.CancellationToken); // ensure different CreatedAt timestamps
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test, RunClassification.Recalculation]);
@@ -114,17 +101,13 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsTestRun_WhenHasInitialRunCompletedAndCurrentUnclassifiedRunIsOlder()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 999,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 999;
 
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: true);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test]);
@@ -134,18 +117,14 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsTestRun_WhenHasCompletedRunsAndCurrentUnclassifiedRunIsOlder()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 999,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 999;
 
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: true);
             AddRunToDb(RunClassification.Recalculation, requestId: 11, isComplete: true);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test]);
@@ -155,19 +134,15 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsInterimFinalTest_WhenHasFinalRecalcButNoFinalRun()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 888,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 888;
 
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: true);
 
             await Task.Delay(3, TestContext.CancellationToken); // ensure different CreatedAt timestamps
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test, RunClassification.Recalculation]);
@@ -177,19 +152,15 @@ namespace EPR.Calculator.API.UnitTests.Services
         public async Task ReturnsInterimTest_WhenHasFinalRun()
         {
             // Arrange
-            var request = new CalcRelativeYearRequestDto
-            {
-                RunId = 777,
-                RelativeYearValue = 2024,
-            };
+            const int runId = 777;
 
             AddRunToDb(RunClassification.Initial, requestId: 10, isComplete: true);
 
             await Task.Delay(3, TestContext.CancellationToken); // ensure different CreatedAt timestamps
-            AddRunToDb(RunClassification.None, requestId: request.RunId, isComplete: false);
+            var run = AddRunToDb(RunClassification.None, requestId: runId, isComplete: false);
 
             // Act
-            var result = await service.GetAvailableClassifications(request, TestContext.CancellationToken);
+            var result = await service.GetAvailableClassifications(run, TestContext.CancellationToken);
 
             // Assert
             result.ShouldBe([RunClassification.Test, RunClassification.Recalculation]);
@@ -201,7 +172,7 @@ namespace EPR.Calculator.API.UnitTests.Services
         /// <param name="classification">Classification enum value.</param>
         /// <param name="requestId">Run Id.</param>
         /// <param name="isComplete">If run is completed.</param>
-        private void AddRunToDb(RunClassification classification, int requestId, bool isComplete)
+        private CalculatorRun AddRunToDb(RunClassification classification, int requestId, bool isComplete)
         {
             var currentTime = DateTime.UtcNow;
             string userName = "TestUser";
@@ -238,6 +209,7 @@ namespace EPR.Calculator.API.UnitTests.Services
             }
 
             dbContext.SaveChanges();
+            return run;
         }
     }
 }

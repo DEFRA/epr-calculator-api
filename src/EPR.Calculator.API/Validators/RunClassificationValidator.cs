@@ -17,6 +17,7 @@ public class RunClassificationValidator(ApplicationDBContext dbContext)
 {
     private static readonly ImmutableHashSet<RunClassification> Assignable =
     [
+        RunClassification.None,
         RunClassification.Test,
         RunClassification.Initial,
         RunClassification.Recalculation,
@@ -52,6 +53,22 @@ public class RunClassificationValidator(ApplicationDBContext dbContext)
             };
         }
 
+        if (runToValidate.Classification == newClassification)
+        {
+            return new GenericValidationResultDto
+            {
+                Errors = [ $"The run is already classified as '{newClassification}'." ]
+            };
+        }
+
+        if (runToValidate.BillingRunStatus == BillingRunStatus.Started)
+        {
+            return new GenericValidationResultDto
+            {
+                Errors = ["Cannot reclassify a run while its billing file is generating."]
+            };
+        }
+
         // Runs can be deleted regardless of their calculation status, e.g. to discard errored runs
         if (newClassification == RunClassification.Deleted)
             return new GenericValidationResultDto();
@@ -63,6 +80,7 @@ public class RunClassificationValidator(ApplicationDBContext dbContext)
                 Errors = ["Cannot classify a run until its calculation has completed."]
             };
         }
+
 
         var yearInfo = await GetRelativeYearStatus(runToValidate, cancellationToken);
 

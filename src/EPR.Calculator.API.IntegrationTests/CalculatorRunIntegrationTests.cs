@@ -6,11 +6,14 @@ using EPR.Calculator.API.BackgroundService.Features.BillingRuns.Contexts;
 using EPR.Calculator.API.BackgroundService.Features.CalculatorRuns;
 using EPR.Calculator.API.BackgroundService.Features.CalculatorRuns.Contexts;
 using EPR.Calculator.API.BackgroundService.Telemetry;
+using EPR.Calculator.API.Controllers;
 using EPR.Calculator.API.Data;
 using EPR.Calculator.API.Data.DataModels;
 using EPR.Calculator.API.Data.DataTypes;
 using EPR.Calculator.API.Data.Utils;
+using EPR.Calculator.API.Dtos;
 using EPR.Calculator.Api.DataApi.CommonDataApi.Entities;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -82,6 +85,37 @@ public class CalculatorRunIntegrationTests : BaseIntegrationTest
             var ignoreLines = new List<int> {4, 5, 9, 11, 13, 16}; // Ignore run id and date fields
             AssertLines(actualLines, expectedLines, ignoreLines, "Billing JSON", contents);
         }
+
+        await ChangeToUnclassified(db, calculatorRunId, calculatorRunResult, billingRunResult, fakeBlobStorageUploadService);
+    }
+
+    private static async Task ChangeToUnclassified(
+        ApplicationDBContext db,
+        int runId,
+        CalculatorRunResult calculatorRunResult,
+        BillingRunResult billingRunResult,
+        FakeBlobStorageUploadService blobs)
+    {
+        var result = await CallController<CalculatorNewController, IActionResult>(Provider, c => c.PutCalculatorRunStatus(
+            new SetRunClassificationRequest { RunId = runId, Classification = RunClassification.None }));
+        result.ShouldBeOfType<StatusCodeResult>().StatusCode.ShouldBe(201);
+
+        db.ChangeTracker.Clear();
+        var run = await db.CalculatorRuns.SingleAsync(r => r.Id == runId);
+        run.Classification.ShouldBe(RunClassification.None);
+        run.BillingRunStatus.ShouldBe(BillingRunStatus.None);
+
+        (await db.ProducerResultFileSuggestedBillingInstruction.CountAsync(x => x.CalculatorRunId == runId)).ShouldBeGreaterThan(0);
+        (await db.ProducerResultFileSuggestedBillingInstruction.AnyAsync(x => x.CalculatorRunId == runId
+            && (x.BillingInstructionAcceptReject != null || x.ReasonForRejection != null || x.LastModifiedAcceptReject != null))).ShouldBeFalse();
+
+        (await db.CalculatorRunBillingFileMetadata.AnyAsync(m => m.CalculatorRunId == runId)).ShouldBeFalse();
+        (await db.CalculatorRunCsvFileMetadata.Where(m => m.CalculatorRunId == runId).Select(m => m.FileName).ToListAsync())
+            .ShouldBe([calculatorRunResult.ExportResult.CsvMetadata.FileName]);
+
+        blobs.Exists(calculatorRunResult.ExportResult.CsvMetadata.FileName).ShouldBeTrue();
+        blobs.Exists(billingRunResult.ExportResult.CsvMetadata.FileName).ShouldBeFalse();
+        blobs.Exists(billingRunResult.ExportResult.JsonMetadata.BillingJsonFileName).ShouldBeFalse();
     }
 
     private static void AssertLines(string[] actualLines, string[] expectedLines, List<int> ignoreLines, string label, string contents)

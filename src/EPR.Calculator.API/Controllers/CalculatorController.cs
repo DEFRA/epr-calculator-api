@@ -25,7 +25,6 @@ public class CalculatorController(
     IBlobStorageService blobStorage,
     IBackgroundTaskQueue backgroundTaskQueue,
     IRunClassificationValidator runClassificationValidator,
-    ICalcRelativeYearRequestDtoDataValidator validator,
     IAvailableClassificationsService availableClassificationsService
 ) : ControllerBase
 {
@@ -219,32 +218,33 @@ public class CalculatorController(
     }
 
     [HttpGet]
-    [Route("ClassificationByRelativeYear")]
+    [Route("calculatorRuns/{runId:int}/classifications")]
     [ProducesResponseType(typeof(RelativeYearClassificationResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ClassificationByRelativeYear([FromQuery] CalcRelativeYearRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAvailableClassifications(int runId, CancellationToken cancellationToken)
     {
-        var validationResult = await validator.Validate(request, cancellationToken);
+        var run = await dbContext.CalculatorRuns
+            .AsNoTracking()
+            .SingleOrDefaultAsync(run => run.Id == runId, cancellationToken);
 
-        if (validationResult.IsInvalid)
-            return BadRequest(validationResult.Errors);
+        if (run == null || run.Classification == RunClassification.Deleted)
+            return NotFound(string.Format(CommonResources.UnableToFindRun, runId));
 
-        var relativeYear = new RelativeYear(request.RelativeYearValue);
-        var classifications = await availableClassificationsService.GetAvailableClassifications(request, cancellationToken);
+        if (run.CalculationRunStatus != CalculationRunStatus.Completed)
+            return UnprocessableEntity("Run calculation has not completed.");
 
-        if (classifications.Count == 0)
-            return NotFound(CommonResources.NoClassificationsFound);
+        var classifications = await availableClassificationsService.GetAvailableClassifications(run, cancellationToken);
 
         var runs = await dbContext.CalculatorRuns
-            .WhereOfficialForYear(relativeYear)
+            .WhereOfficialForYear(run.RelativeYear)
             .Select(CalcRunMapper.ToDto)
             .ToListAsync(cancellationToken);
 
         var response = new RelativeYearClassificationResponseDto
         {
-            RelativeYear = relativeYear,
+            RelativeYear = run.RelativeYear,
             Classifications = classifications,
             ClassifiedRuns = runs
         };

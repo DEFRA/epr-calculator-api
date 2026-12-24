@@ -201,7 +201,56 @@ public class BlobStorageServiceTests
         VerifyLoggedOnce(LogLevel.Warning);
     }
 
+    [TestMethod]
+    public async Task DeleteBillingFiles_DeletesEachFileOnce_FromItsContainer()
+    {
+        // Arrange
+        var csv1 = SetupDeletableBlob(billingCsvContainer, "1.csv");
+        var csv2 = SetupDeletableBlob(billingCsvContainer, "2.csv");
+        var json = SetupDeletableBlob(billingJsonContainer, "1.json");
+
+        // Act
+        await service.DeleteBillingFiles(["1.csv", "2.csv"], ["1.json", "1.json"], CancellationToken.None);
+
+        // Assert
+        foreach (var blob in new[] { csv1, csv2, json })
+            blob.Verify(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    public static IEnumerable<object[]> DeleteFailures =>
+    [
+        [new RequestFailedException(403, "Forbidden")],
+        [new InvalidOperationException("Credential unavailable")],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(DeleteFailures))]
+    public async Task DeleteBillingFiles_LogsAWarning_AndCarriesOn_WhenADeleteFails(Exception failure)
+    {
+        // Arrange
+        var csv = SetupDeletableBlob(billingCsvContainer, "1.csv");
+        csv.Setup(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+        var json = SetupDeletableBlob(billingJsonContainer, "1.json");
+
+        // Act
+        await service.DeleteBillingFiles(["1.csv"], ["1.json"], CancellationToken.None);
+
+        // Assert
+        json.Verify(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()), Times.Once());
+        VerifyLoggedOnce(LogLevel.Warning);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static Mock<BlobClient> SetupDeletableBlob(Mock<BlobContainerClient> container, string filename)
+    {
+        var blob = new Mock<BlobClient>();
+        blob.Setup(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Response.FromValue(true, Mock.Of<Response>()));
+        container.Setup(x => x.GetBlobClient(filename)).Returns(blob.Object);
+        return blob;
+    }
 
     private static void SetupBlobClientWithContent(Mock<BlobContainerClient> container, string filename, string utf8Content)
         => SetupBlobClientWithBytes(container, filename, Encoding.UTF8.GetBytes(utf8Content));
