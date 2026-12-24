@@ -26,11 +26,30 @@ public interface IBillingFileService
     Task MarkBillingRunAsErroredAsync(int runId, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Changes the run's classification, but only if it is still as it was checked: the same classification, its
+    ///     billing file not shared and not generating. When resetting billing, also clears the run's billing status.
+    /// </summary>
+    /// <returns>False if the run has changed since it was checked.</returns>
+    Task<bool> TryChangeClassificationAsync(
+        int runId,
+        RunClassification from,
+        RunClassification to,
+        string updatedBy,
+        bool resetBilling,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Resets the run's billing decisions and removes its draft billing file, so its billing starts afresh.
-    ///     The run's own changes are left for the caller to save.
     /// </summary>
     /// <returns>The removed billing files, to delete from storage once the reset is committed.</returns>
-    Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(int runId, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Marks the run's billing file as shared, but only if it can still be shared: an Initial or Recalculation run
+    ///     with a draft billing file that isn't shared or generating.
+    /// </summary>
+    /// <returns>False if the run has changed since it was checked.</returns>
+    Task<bool> TryMarkBillingFileSharedAsync(int runId, string sharedBy, DateTime sharedAt, CancellationToken cancellationToken);
 
     Task DeleteBillingFilesAsync(IReadOnlyList<CalculatorRunBillingFileMetadata> billingFiles, CancellationToken cancellationToken);
 
@@ -259,15 +278,62 @@ public class BillingFileService(
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.Errored), cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(CalculatorRun run, CancellationToken cancellationToken)
+    public async Task<bool> TryChangeClassificationAsync(
+        int runId,
+        RunClassification from,
+        RunClassification to,
+        string updatedBy,
+        bool resetBilling,
+        CancellationToken cancellationToken)
+    {
+        var changed = await dbContext.CalculatorRuns
+            .Where(run => run.Id == runId
+                          && run.Classification == from
+                          && !run.IsBillingFileShared
+                          && run.BillingRunStatus != BillingRunStatus.Started)
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(r => r.Classification, to);
+                s.SetProperty(r => r.UpdatedAt, DateTime.UtcNow);
+                s.SetProperty(r => r.UpdatedBy, updatedBy);
+
+                if (resetBilling)
+                {
+                    s.SetProperty(r => r.BillingRunStatus, BillingRunStatus.None);
+                    s.SetProperty(r => r.BillingRunStartedAt, (DateTime?)null);
+                }
+            }, cancellationToken);
+
+        return changed == 1;
+    }
+
+    public async Task<bool> TryMarkBillingFileSharedAsync(int runId, string sharedBy, DateTime sharedAt, CancellationToken cancellationToken)
+    {
+        var shared = await dbContext.CalculatorRuns
+            .Where(run => run.Id == runId
+                          && AcceptableRunStatusForBillingInstructions.Contains(run.Classification)
+                          && !run.IsBillingFileShared
+                          && run.BillingRunStatus != BillingRunStatus.Started
+                          && dbContext.CalculatorRunBillingFileMetadata.Any(m => m.CalculatorRunId == runId))
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(r => r.IsBillingFileShared, true);
+                s.SetProperty(r => r.BillingFileSharedBy, sharedBy);
+                s.SetProperty(r => r.BillingFileSharedAt, sharedAt);
+            }, cancellationToken);
+
+        return shared == 1;
+    }
+
+    public async Task<IReadOnlyList<CalculatorRunBillingFileMetadata>> ResetBillingAsync(int runId, CancellationToken cancellationToken)
     {
         var billingFiles = await dbContext.CalculatorRunBillingFileMetadata
             .AsNoTracking()
-            .Where(m => m.CalculatorRunId == run.Id)
+            .Where(m => m.CalculatorRunId == runId)
             .ToListAsync(cancellationToken);
 
         await dbContext.ProducerResultFileSuggestedBillingInstruction
-            .Where(x => x.CalculatorRunId == run.Id)
+            .Where(x => x.CalculatorRunId == runId)
             .ExecuteUpdateAsync(s =>
             {
                 s.SetProperty(x => x.BillingInstructionAcceptReject, (string?)null);
@@ -277,16 +343,13 @@ public class BillingFileService(
             }, cancellationToken);
 
         await dbContext.CalculatorRunCsvFileMetadata
-            .Where(csv => csv.CalculatorRunId == run.Id
-                          && dbContext.CalculatorRunBillingFileMetadata.Any(m => m.CalculatorRunId == run.Id && m.BillingCsvFileName == csv.FileName))
+            .Where(csv => csv.CalculatorRunId == runId
+                          && dbContext.CalculatorRunBillingFileMetadata.Any(m => m.CalculatorRunId == runId && m.BillingCsvFileName == csv.FileName))
             .ExecuteDeleteAsync(cancellationToken);
 
         await dbContext.CalculatorRunBillingFileMetadata
-            .Where(m => m.CalculatorRunId == run.Id)
+            .Where(m => m.CalculatorRunId == runId)
             .ExecuteDeleteAsync(cancellationToken);
-
-        run.BillingRunStatus = BillingRunStatus.None;
-        run.BillingRunStartedAt = null;
 
         return billingFiles;
     }

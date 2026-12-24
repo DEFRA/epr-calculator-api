@@ -80,7 +80,7 @@ public class BillingFileServiceResetBillingTests
     public async Task ResetBillingAsync_ClearsTheRunsDecisions()
     {
         // Act
-        await service.ResetBillingAsync(dbContext.CalculatorRuns.Single(r => r.Id == RunId), CancellationToken.None);
+        await service.ResetBillingAsync(RunId, CancellationToken.None);
 
         // Assert
         var instruction = await dbContext.ProducerResultFileSuggestedBillingInstruction.AsNoTracking().SingleAsync(x => x.CalculatorRunId == RunId);
@@ -95,7 +95,7 @@ public class BillingFileServiceResetBillingTests
     public async Task ResetBillingAsync_RemovesTheDraftBillingFile_AndKeepsTheResultsFile()
     {
         // Act
-        await service.ResetBillingAsync(dbContext.CalculatorRuns.Single(r => r.Id == RunId), CancellationToken.None);
+        await service.ResetBillingAsync(RunId, CancellationToken.None);
 
         // Assert
         (await dbContext.CalculatorRunBillingFileMetadata.AnyAsync(m => m.CalculatorRunId == RunId)).ShouldBeFalse();
@@ -107,31 +107,17 @@ public class BillingFileServiceResetBillingTests
     public async Task ResetBillingAsync_ReturnsTheRemovedBillingFiles()
     {
         // Act
-        var removed = await service.ResetBillingAsync(dbContext.CalculatorRuns.Single(r => r.Id == RunId), CancellationToken.None);
+        var removed = await service.ResetBillingAsync(RunId, CancellationToken.None);
 
         // Assert
         removed.ShouldHaveSingleItem().BillingCsvFileName.ShouldBe("1-billing.csv");
     }
 
     [TestMethod]
-    public async Task ResetBillingAsync_ResetsTheRunsBillingStatus()
-    {
-        // Arrange
-        var run = dbContext.CalculatorRuns.Single(r => r.Id == RunId);
-
-        // Act
-        await service.ResetBillingAsync(run, CancellationToken.None);
-
-        // Assert
-        run.BillingRunStatus.ShouldBe(BillingRunStatus.None);
-        run.BillingRunStartedAt.ShouldBeNull();
-    }
-
-    [TestMethod]
     public async Task ResetBillingAsync_LeavesOtherRunsAlone()
     {
         // Act
-        await service.ResetBillingAsync(dbContext.CalculatorRuns.Single(r => r.Id == RunId), CancellationToken.None);
+        await service.ResetBillingAsync(RunId, CancellationToken.None);
 
         // Assert
         (await dbContext.ProducerResultFileSuggestedBillingInstruction.AsNoTracking().SingleAsync(x => x.CalculatorRunId == OtherRunId))

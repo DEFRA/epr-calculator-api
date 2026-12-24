@@ -43,21 +43,21 @@ public class CalculatorNewController(
         if (validationResult.IsInvalid)
             return new ObjectResult(validationResult.Errors) { StatusCode = StatusCodes.Status422UnprocessableEntity };
 
+        var resetBilling = ResetsBilling(run.Classification, request.Classification);
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        IReadOnlyList<CalculatorRunBillingFileMetadata> removedBillingFiles = [];
-        if (run.Classification is RunClassification.Initial or RunClassification.Recalculation
-            && request.Classification is RunClassification.None or RunClassification.Test)
+        if (!await billingFileService.TryChangeClassificationAsync(
+                run.Id, run.Classification, request.Classification, User.GetName(), resetBilling, cancellationToken))
         {
-            removedBillingFiles = await billingFileService.ResetBillingAsync(run, cancellationToken);
+            return new ObjectResult(string.Format(CommonResources.RunChangedSinceChecked, run.Id))
+                { StatusCode = StatusCodes.Status422UnprocessableEntity };
         }
 
-        run.Classification = request.Classification;
-        run.UpdatedAt = DateTime.UtcNow;
-        run.UpdatedBy = User.GetName();
+        IReadOnlyList<CalculatorRunBillingFileMetadata> removedBillingFiles = resetBilling
+            ? await billingFileService.ResetBillingAsync(run.Id, cancellationToken)
+            : [];
 
-        dbContext.CalculatorRuns.Update(run);
-        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         // Not cancellable: the reset is committed, so finish removing its files
@@ -97,20 +97,16 @@ public class CalculatorNewController(
 
         try
         {
-            var run = await dbContext.CalculatorRuns
-                .SingleAsync(x => x.Id == runId, cancellationToken);
+            var sharedBy = User.GetName();
+            var sharedAt = DateTime.UtcNow;
 
-            run.IsBillingFileShared = true;
-            run.BillingFileSharedBy = User.GetName();
-            run.BillingFileSharedAt = DateTime.UtcNow;
+            if (!await billingFileService.TryMarkBillingFileSharedAsync(runId, sharedBy, sharedAt, cancellationToken))
+                return StatusCode(StatusCodes.Status422UnprocessableEntity, string.Format(CommonResources.RunChangedSinceChecked, runId));
 
             var affectedRows = await invoiceDetailsService
-                .InsertInvoiceDetailsAtProducerLevel(runId, run.BillingFileSharedAt.Value, run.BillingFileSharedBy, cancellationToken);
+                .InsertInvoiceDetailsAtProducerLevel(runId, sharedAt, sharedBy, cancellationToken);
 
             logger.LogDebug("Inserting {RowsAffected} invoice details at producer level for run {RunId}", affectedRows, runId);
-
-            dbContext.CalculatorRuns.Update(run);
-            await dbContext.SaveChangesAsync(cancellationToken);
 
             var result = await billingFileService.MoveBillingJsonFile(runId, cancellationToken);
 
@@ -127,4 +123,13 @@ public class CalculatorNewController(
             throw;
         }
     }
+
+    private static bool ResetsBilling(RunClassification from, RunClassification to) =>
+        (from, to) switch
+        {
+            (RunClassification.Initial or RunClassification.Recalculation, RunClassification.None or RunClassification.Test) => true,
+            // A Test run made by removing a classification can still hold decisions from when it was official
+            (RunClassification.Test, RunClassification.None or RunClassification.Initial or RunClassification.Recalculation) => true,
+            _ => false,
+        };
 }

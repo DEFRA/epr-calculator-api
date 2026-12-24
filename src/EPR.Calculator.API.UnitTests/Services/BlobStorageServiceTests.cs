@@ -217,13 +217,20 @@ public class BlobStorageServiceTests
             blob.Verify(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 
+    public static IEnumerable<object[]> DeleteFailures =>
+    [
+        [new RequestFailedException(403, "Forbidden")],
+        [new InvalidOperationException("Credential unavailable")],
+    ];
+
     [TestMethod]
-    public async Task DeleteBillingFiles_LogsAWarning_AndCarriesOn_WhenADeleteFails()
+    [DynamicData(nameof(DeleteFailures))]
+    public async Task DeleteBillingFiles_LogsAWarning_AndCarriesOn_WhenADeleteFails(Exception failure)
     {
         // Arrange
         var csv = SetupDeletableBlob(billingCsvContainer, "1.csv");
         csv.Setup(x => x.DeleteIfExistsAsync(It.IsAny<DeleteSnapshotsOption>(), It.IsAny<BlobRequestConditions>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new RequestFailedException(403, "Forbidden"));
+            .ThrowsAsync(failure);
         var json = SetupDeletableBlob(billingJsonContainer, "1.json");
 
         // Act

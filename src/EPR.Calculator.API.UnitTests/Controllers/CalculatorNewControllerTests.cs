@@ -36,6 +36,9 @@ namespace EPR.Calculator.API.UnitTests.Controllers
             context.Database.EnsureCreated();
 
             mockBillingFileService = new Mock<IBillingFileService>();
+            mockBillingFileService
+                .Setup(x => x.TryMarkBillingFileSharedAsync(CalculatorRunId, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
 
             controller = new CalculatorNewController(
                 context,
@@ -138,7 +141,7 @@ namespace EPR.Calculator.API.UnitTests.Controllers
         [TestMethod]
         [DataRow(RunClassification.Initial)]
         [DataRow(RunClassification.Recalculation)]
-        public async Task PrepareBillingFileSendToFSS_Updates_IsBillingFileShared(RunClassification classification)
+        public async Task PrepareBillingFileSendToFSS_MarksTheBillingFileShared(RunClassification classification)
         {
             // Arrange
             var calculatorRun = context.CalculatorRuns.Single(run => run.Id == CalculatorRunId);
@@ -151,11 +154,31 @@ namespace EPR.Calculator.API.UnitTests.Controllers
 
             // Act
             var result = (IStatusCodeActionResult)await controller.PrepareBillingFileSendToFSS(CalculatorRunId, CancellationToken.None);
-            var newIsShared = context.CalculatorRuns.Single(run => run.Id == CalculatorRunId).IsBillingFileShared;
 
             // Assert
             result.StatusCode.ShouldBe((int)HttpStatusCode.Accepted);
-            newIsShared.ShouldBe(true);
+            mockBillingFileService.Verify(
+                x => x.TryMarkBillingFileSharedAsync(CalculatorRunId, "TestUser", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [TestMethod]
+        public async Task PrepareBillingFileSendToFSS_Returns_UnprocessableEntity_When_Run_Changed_Since_Checked()
+        {
+            // Arrange
+            mockBillingFileService
+                .Setup(x => x.TryMarkBillingFileSharedAsync(CalculatorRunId, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+            AddBillingFileMetadata(CalculatorRunId);
+
+            // Act
+            var result = await controller.PrepareBillingFileSendToFSS(CalculatorRunId, CancellationToken.None) as ObjectResult;
+
+            // Assert
+            result.ShouldNotBeNull();
+            result.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+            result.Value.ShouldBe(string.Format(CommonResources.RunChangedSinceChecked, CalculatorRunId));
+            mockBillingFileService.Verify(x => x.MoveBillingJsonFile(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never());
         }
 
         [TestMethod]

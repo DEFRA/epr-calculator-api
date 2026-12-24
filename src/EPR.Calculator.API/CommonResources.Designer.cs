@@ -339,15 +339,6 @@ namespace EPR.Calculator.API {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No classifications found..
-        /// </summary>
-        public static string NoClassificationsFound {
-            get {
-                return ResourceManager.GetString("NoClassificationsFound", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to No CSV file found for Run Id {0}.
         /// </summary>
         public static string NoCSVFileFound {
@@ -380,15 +371,6 @@ namespace EPR.Calculator.API {
         public static string NoFilePathProvided {
             get {
                 return ResourceManager.GetString("NoFilePathProvided", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No matching run found with the specified relative year..
-        /// </summary>
-        public static string NoMatchingRunFound {
-            get {
-                return ResourceManager.GetString("NoMatchingRunFound", resourceCulture);
             }
         }
         
@@ -483,15 +465,6 @@ namespace EPR.Calculator.API {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Relative year not found in the database..
-        /// </summary>
-        public static string RelativeYearNotInDatabase {
-            get {
-                return ResourceManager.GetString("RelativeYearNotInDatabase", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Relative year is required..
         /// </summary>
         public static string RelativeYearRequired {
@@ -524,6 +497,15 @@ namespace EPR.Calculator.API {
         public static string RunIdGreaterThan0 {
             get {
                 return ResourceManager.GetString("RunIdGreaterThan0", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calculator run {0} has changed since it was checked. Reload it and try again..
+        /// </summary>
+        public static string RunChangedSinceChecked {
+            get {
+                return ResourceManager.GetString("RunChangedSinceChecked", resourceCulture);
             }
         }
         

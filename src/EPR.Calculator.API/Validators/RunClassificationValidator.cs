@@ -53,6 +53,14 @@ public class RunClassificationValidator(ApplicationDBContext dbContext)
             };
         }
 
+        if (runToValidate.Classification == newClassification)
+        {
+            return new GenericValidationResultDto
+            {
+                Errors = [ $"The run is already classified as '{newClassification}'." ]
+            };
+        }
+
         if (runToValidate.BillingRunStatus == BillingRunStatus.Started)
         {
             return new GenericValidationResultDto

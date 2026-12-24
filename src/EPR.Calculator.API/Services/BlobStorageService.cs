@@ -104,9 +104,9 @@ public class BlobStorageService : IBlobStorageService
         {
             await DeleteBlob(container, blobName, cancellationToken);
         }
-        catch (RequestFailedException ex)
+        catch (Exception ex)
         {
-            logger.LogWarning(ex, "Unable to delete blob {BlobName} ({ErrorCode}) from {SourceContainer}", blobName, ex.ErrorCode, container.Name);
+            logger.LogWarning(ex, "Unable to delete blob {BlobName} from {SourceContainer}", blobName, container.Name);
         }
     }
 

@@ -180,9 +180,6 @@
   <data name="NoDataForCalcualtorName" xml:space="preserve">
     <value>No data found for this calculator name</value>
   </data>
-  <data name="NoClassificationsFound" xml:space="preserve">
-    <value>No classifications found.</value>
-  </data>
   <data name="NoFilePathProvided" xml:space="preserve">
     <value>No file path provided.</value>
   </data>
@@ -297,12 +294,6 @@
   <data name="InvalidRunClassifications" xml:space="preserve">
     <value>Invalid run classifications.</value>
   </data>
-  <data name="RelativeYearNotInDatabase" xml:space="preserve">
-    <value>Relative year not found in the database.</value>
-  </data>
-  <data name="NoMatchingRunFound" xml:space="preserve">
-    <value>No matching run found with the specified relative year.</value>
-  </data>
   <data name="UnableToChangeStatusToCompleted" xml:space="preserve">
     <value>Classification {0} is not valid to be completed.</value>
   </data>
@@ -314,5 +305,8 @@
   </data>
   <data name="BillingRunAlreadyUnderway" xml:space="preserve">
     <value>A billing file is already being generated for this run.</value>
+  </data>
+  <data name="RunChangedSinceChecked" xml:space="preserve">
+    <value>Calculator run {0} has changed since it was checked. Reload it and try again.</value>
   </data>
 </root>

@@ -146,7 +146,6 @@ public class RunClassificationValidatorTests
     }
 
     [TestMethod]
-    [DataRow(RunClassification.None)]
     [DataRow(RunClassification.Test)]
     [DataRow(RunClassification.Initial)]
     [DataRow(RunClassification.Recalculation)]
@@ -160,6 +159,24 @@ public class RunClassificationValidatorTests
 
         // Assert
         result.IsInvalid.ShouldBeFalse();
+    }
+
+    [TestMethod]
+    [DataRow(RunClassification.None)]
+    [DataRow(RunClassification.Test)]
+    [DataRow(RunClassification.Initial)]
+    [DataRow(RunClassification.Recalculation)]
+    public async Task ValidateAsync_ReturnsInvalid_WhenTheClassificationIsUnchanged(RunClassification classification)
+    {
+        // Arrange
+        var run = CreateRun(1, classification, Year);
+
+        // Act
+        var result = await validator.ValidateAsync(run, classification, CancellationToken.None);
+
+        // Assert
+        result.IsInvalid.ShouldBeTrue();
+        result.Errors.ShouldHaveSingleItem().ShouldBe($"The run is already classified as '{classification}'.");
     }
 
     [TestMethod]
@@ -183,9 +200,9 @@ public class RunClassificationValidatorTests
     [TestMethod]
     public async Task ValidateAsync_ExcludesTheRunBeingValidated_FromItsOwnConflictCheck()
     {
-        // Arrange: the run being reclassified is itself an incomplete Initial run in the database. If it weren't
+        // Arrange: the run being reclassified is itself an incomplete Recalculation run in the database. If it weren't
         // excluded from the year query, it would be flagged as an "outstanding" conflict against itself.
-        var run = CreateRun(1, RunClassification.Initial, Year);
+        var run = CreateRun(1, RunClassification.Recalculation, Year);
         dbContext.CalculatorRuns.Add(run);
         dbContext.SaveChanges();
 
