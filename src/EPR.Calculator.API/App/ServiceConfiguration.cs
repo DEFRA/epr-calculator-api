@@ -105,6 +105,8 @@ public static class ServiceConfiguration
             var entraIdConfig = configuration.GetSection("AzureAd");
             var oidcConfig = configuration.GetSection("Oidc");
 
+            // A local sign-in server instead of Entra ID, only in the local environment. The journey tests in
+            // waste-disposal-fee-journey-tests sign in through their Entra ID stub with it.
             if (environment.IsLocal() && oidcConfig.GetValue<bool>("Enabled"))
             {
                 authenticationBuilder.AddJwtBearer(options =>
